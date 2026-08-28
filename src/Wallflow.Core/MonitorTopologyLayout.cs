@@ -40,24 +40,27 @@ public static class MonitorTopologyLayout
     public static readonly double MaximumSemanticDesktopGap = ReferenceVisualDiagonal / 4;
 
     public static MonitorTopologyResult Calculate(
-        IEnumerable<MonitorTopologyItem> source,
+        IEnumerable<MonitorTopologyItem> items,
         double viewportWidth,
         double viewportHeight,
-        double padding = 0,
-        double gap = 0)
+        double padding,
+        double gapX,
+        double gapY)
     {
-        ArgumentNullException.ThrowIfNull(source);
-        var items = source.Select(Normalize).ToArray();
         var safeWidth = FinitePositive(viewportWidth, 1);
         var safeHeight = FinitePositive(viewportHeight, 1);
         var safePadding = ClampFinite(padding, 0, Math.Min(safeWidth, safeHeight) / 2);
-        var safeGap = ClampFinite(gap, 0, Math.Min(safeWidth, safeHeight) / 2);
-        if (items.Length == 0) return new([], 0, 0, 1);
+        var safeGapX = ClampFinite(gapX, 0, double.MaxValue);
+        var safeGapY = ClampFinite(gapY, 0, double.MaxValue);
 
-        var projectedX = ProjectAxis(items, horizontal: true, safeGap);
-        var projectedY = ProjectAxis(items, horizontal: false, safeGap);
-        var contentWidth = items.Max(item => projectedX[item.Index] + item.Width);
-        var contentHeight = items.Max(item => projectedY[item.Index] + item.Height);
+        var normalized = items.Select(Normalize).ToArray();
+        if (normalized.Length == 0) return new([], 0, 0, 1);
+
+        var projectedX = ProjectAxis(normalized, horizontal: true, safeGapX);
+        var projectedY = ProjectAxis(normalized, horizontal: false, safeGapY);
+
+        var contentWidth = normalized.Max(item => projectedX[item.Index] + item.Width);
+        var contentHeight = normalized.Max(item => projectedY[item.Index] + item.Height);
         var availableWidth = Math.Max(1, safeWidth - safePadding * 2);
         var availableHeight = Math.Max(1, safeHeight - safePadding * 2);
         var scale = Math.Min(availableWidth / Math.Max(1, contentWidth),
@@ -67,14 +70,20 @@ public static class MonitorTopologyLayout
         var renderedHeight = contentHeight * scale;
         var offsetX = safePadding + (availableWidth - renderedWidth) / 2;
         var offsetY = safePadding + (availableHeight - renderedHeight) / 2;
-        var placements = items.Select(item => new MonitorTopologyPlacement(
-            item.Key,
-            offsetX + projectedX[item.Index] * scale,
-            offsetY + projectedY[item.Index] * scale,
-            Math.Max(double.Epsilon, item.Width * scale),
-            Math.Max(double.Epsilon, item.Height * scale),
-            scale,
-            item.Connected)).ToArray();
+        var placements = new MonitorTopologyPlacement[normalized.Length];
+        var originalItems = items.ToArray();
+        for (var i = 0; i < normalized.Length; i++)
+        {
+            var item = normalized[i];
+            placements[i] = new MonitorTopologyPlacement(
+                originalItems[i].Key,
+                offsetX + projectedX[item.Index] * scale,
+                offsetY + projectedY[item.Index] * scale,
+                Math.Max(double.Epsilon, item.Width * scale),
+                Math.Max(double.Epsilon, item.Height * scale),
+                scale,
+                originalItems[i].IsConnected);
+        }
         return new(placements, renderedWidth, renderedHeight, scale);
     }
 
@@ -121,27 +130,21 @@ public static class MonitorTopologyLayout
 
     private static double[] ProjectAxis(IReadOnlyList<NormalizedItem> items, bool horizontal, double visualGap)
     {
-        var starts = items.Select(item => horizontal ? item.RawX : item.RawY).Distinct().Order().ToArray();
-        var projectedStarts = new Dictionary<double, double> { [starts[0]] = 0 };
-        for (var index = 1; index < starts.Length; index++)
-            projectedStarts[starts[index]] = projectedStarts[starts[index - 1]] +
-                CompressDesktopGap(PositiveDifference(starts[index], starts[index - 1]));
-
         var positions = new double[items.Count];
-        foreach (var item in items)
-            positions[item.Index] = projectedStarts[horizontal ? item.RawX : item.RawY];
-        var alignmentGroups = ApplyStrongAlignments(items, positions, horizontal);
-        EnforceEdgeSeparation(items, positions, alignmentGroups, horizontal, visualGap);
+        var forest = new DisjointSet(items.Count);
 
-        var minimum = positions.Min();
-        for (var index = 0; index < positions.Length; index++)
-            positions[index] -= minimum;
+        ApplyStrongAlignments(items, positions, forest, horizontal);
+        EnforceEdgeSeparation(items, positions, forest, horizontal, visualGap);
+
+        var minimum = positions.Length > 0 ? positions.Min() : 0;
+        for (var i = 0; i < positions.Length; i++) positions[i] -= minimum;
         return positions;
     }
 
-    private static int[] ApplyStrongAlignments(
+    private static void ApplyStrongAlignments(
         IReadOnlyList<NormalizedItem> items,
         double[] positions,
+        DisjointSet forest,
         bool horizontal)
     {
         var candidates = new List<AlignmentConstraint>();
@@ -155,52 +158,47 @@ public static class MonitorTopologyLayout
             if (constraint is not null) candidates.Add(constraint);
         }
 
-        var forest = new DisjointSet(items.Count);
-        var edges = new List<AlignmentConstraint>();
         foreach (var candidate in candidates.OrderBy(candidate => candidate.Error).ThenBy(candidate => candidate.FirstIndex).ThenBy(candidate => candidate.SecondIndex))
         {
-            if (!forest.Union(candidate.FirstIndex, candidate.SecondIndex)) continue;
-            edges.Add(candidate);
-        }
+            var group1 = forest.Find(candidate.FirstIndex);
+            var group2 = forest.Find(candidate.SecondIndex);
+            if (group1 == group2) continue;
 
-        var adjacency = Enumerable.Range(0, items.Count).ToDictionary(index => index, _ => new List<(int Index, double Delta)>());
-        foreach (var edge in edges)
-        {
-            adjacency[edge.FirstIndex].Add((edge.SecondIndex, edge.SecondMinusFirst));
-            adjacency[edge.SecondIndex].Add((edge.FirstIndex, -edge.SecondMinusFirst));
-        }
-
-        var visited = new bool[items.Count];
-        for (var root = 0; root < items.Count; root++)
-        {
-            if (visited[root] || adjacency[root].Count == 0) continue;
-            var offsets = new Dictionary<int, double> { [root] = 0 };
-            var queue = new Queue<int>();
-            queue.Enqueue(root);
-            visited[root] = true;
-            while (queue.Count > 0)
+            // Check if unioning these groups would bring overlapping monitors into the same group
+            var wouldCauseOverlap = false;
+            for (var i = 0; i < items.Count; i++)
             {
-                var current = queue.Dequeue();
-                foreach (var edge in adjacency[current])
+                if (forest.Find(i) != group1) continue;
+                for (var j = 0; j < items.Count; j++)
                 {
-                    if (visited[edge.Index]) continue;
-                    visited[edge.Index] = true;
-                    offsets[edge.Index] = offsets[current] + edge.Delta;
-                    queue.Enqueue(edge.Index);
+                    if (forest.Find(j) != group2) continue;
+                    if (!SeparatedOnOtherAxis(items[i], items[j], horizontal))
+                    {
+                        wouldCauseOverlap = true;
+                        break;
+                    }
                 }
+                if (wouldCauseOverlap) break;
             }
+            if (wouldCauseOverlap) continue;
 
-            var anchor = offsets.Average(entry => positions[entry.Key] - entry.Value);
-            foreach (var entry in offsets)
-                positions[entry.Key] = anchor + entry.Value;
+            var first = items[candidate.FirstIndex];
+            var second = items[candidate.SecondIndex];
+            var required = positions[first.Index] + candidate.SecondMinusFirst;
+            var shift = required - positions[second.Index];
+
+            for (var index = 0; index < positions.Length; index++)
+                if (forest.Find(index) == group2)
+                    positions[index] += shift;
+
+            forest.Union(candidate.FirstIndex, candidate.SecondIndex);
         }
-        return Enumerable.Range(0, items.Count).Select(forest.Find).ToArray();
     }
 
     private static void EnforceEdgeSeparation(
         IReadOnlyList<NormalizedItem> items,
         double[] positions,
-        int[] alignmentGroups,
+        DisjointSet forest,
         bool horizontal,
         double visualGap)
     {
@@ -213,20 +211,24 @@ public static class MonitorTopologyLayout
             foreach (var previous in ordered)
             {
                 if (previous.Index == item.Index) break;
+                if (!ShouldSeparateOnAxis(previous, item, horizontal)) continue;
+                if (forest.Find(previous.Index) == forest.Find(item.Index)) continue;
+
                 var start = horizontal ? item.RawX : item.RawY;
                 var previousStart = horizontal ? previous.RawX : previous.RawY;
                 var previousLength = horizontal ? previous.RawWidth : previous.RawHeight;
                 var previousEnd = SafeEnd(previousStart, previousLength);
-                if (previousEnd > start || !ShouldSeparateOnAxis(previous, item, horizontal)) continue;
 
                 var previousVisualLength = horizontal ? previous.Width : previous.Height;
                 var required = positions[previous.Index] + previousVisualLength + visualGap +
                     CompressDesktopGap(PositiveDifference(start, previousEnd));
+
                 var shift = required - positions[item.Index];
                 if (shift <= 1e-9) continue;
-                var group = alignmentGroups[item.Index];
+
+                var itemGroup = forest.Find(item.Index);
                 for (var index = 0; index < positions.Length; index++)
-                    if (alignmentGroups[index] == group)
+                    if (forest.Find(index) == itemGroup)
                         positions[index] += shift;
                 changed = true;
             }
@@ -235,14 +237,14 @@ public static class MonitorTopologyLayout
                 var previousRank = ranks[rankIndex - 1];
                 foreach (var item in ranks[rankIndex])
                 {
-                    var group = alignmentGroups[item.Index];
-                    var preceding = previousRank.Where(previous => alignmentGroups[previous.Index] != group).ToArray();
+                    var group = forest.Find(item.Index);
+                    var preceding = previousRank.Where(previous => forest.Find(previous.Index) != group).ToArray();
                     if (preceding.Length == 0) continue;
                     var required = preceding.Max(previous => positions[previous.Index]) + visualGap;
                     var shift = required - positions[item.Index];
                     if (shift <= 1e-9) continue;
                     for (var index = 0; index < positions.Length; index++)
-                        if (alignmentGroups[index] == group)
+                        if (forest.Find(index) == group)
                             positions[index] += shift;
                     changed = true;
                 }
@@ -294,12 +296,19 @@ public static class MonitorTopologyLayout
         var firstLength = projectingHorizontally ? first.RawHeight : first.RawWidth;
         var secondStart = projectingHorizontally ? second.RawY : second.RawX;
         var secondLength = projectingHorizontally ? second.RawHeight : second.RawWidth;
-        return firstStart < SafeEnd(secondStart, secondLength) && secondStart < SafeEnd(firstStart, firstLength);
+        
+        var overlap = Math.Min(SafeEnd(firstStart, firstLength), SafeEnd(secondStart, secondLength)) - Math.Max(firstStart, secondStart);
+        return overlap > Math.Min(firstLength, secondLength) * 0.1;
     }
 
     private static bool ShouldSeparateOnAxis(NormalizedItem first, NormalizedItem second, bool horizontal)
     {
-        if (OverlapsOnOtherAxis(first, second, horizontal)) return true;
+        var overlapsOnOther = OverlapsOnOtherAxis(first, second, horizontal);
+        var overlapsOnThis = OverlapsOnOtherAxis(first, second, !horizontal);
+        
+        if (overlapsOnOther && !overlapsOnThis) return true;
+        if (!overlapsOnOther && overlapsOnThis) return false;
+
         var axisGap = EdgeGap(first, second, horizontal);
         var otherAxisGap = EdgeGap(first, second, !horizontal);
         return axisGap <= otherAxisGap;

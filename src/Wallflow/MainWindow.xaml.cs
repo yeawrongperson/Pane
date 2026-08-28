@@ -73,7 +73,14 @@ public sealed partial class MainWindow : Window
         InitializeComponent(); LoadEmbeddedTitleBarLogo(); ExtendsContentIntoTitleBar = true; SetTitleBar(AppTitleBar);
         _appWindow = GetAppWindow(); _appWindow.Resize(new SizeInt32(1100, 800));
         SetEmbeddedWindowIcon();
-        _appWindow.TitleBar.ButtonBackgroundColor = Colors.Transparent; _appWindow.TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
+        _appWindow.TitleBar.ButtonBackgroundColor = Colors.Transparent; 
+        _appWindow.TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
+        _appWindow.TitleBar.ButtonForegroundColor = Colors.White;
+        _appWindow.TitleBar.ButtonHoverForegroundColor = Colors.White;
+        _appWindow.TitleBar.ButtonHoverBackgroundColor = Windows.UI.Color.FromArgb(25, 255, 255, 255);
+        _appWindow.TitleBar.ButtonPressedForegroundColor = Colors.White;
+        _appWindow.TitleBar.ButtonPressedBackgroundColor = Windows.UI.Color.FromArgb(51, 255, 255, 255);
+        _appWindow.TitleBar.ButtonInactiveForegroundColor = Colors.Gray;
         if (startupOptions.CreatesTrayIcon) _trayIcon = new TrayIconService(ShowAndActivate, ExitFromTray);
         _appWindow.Closing += (_, args) =>
         {
@@ -598,7 +605,7 @@ public sealed partial class MainWindow : Window
         var topologyWidth = setup.MonitorProfiles.Count > visibleLimit ? 94d : canvasWidth;
         var layout = MonitorTopologyLayout.Calculate(entries.Select(item => new MonitorTopologyItem(item.Key,
             item.Profile.DisplayX, item.Profile.DisplayY, item.Profile.DisplayWidth, item.Profile.DisplayHeight,
-            item.Descriptor, item.Live is not null)), topologyWidth, canvasHeight, 3, 2);
+            item.Descriptor, item.Live is not null)), topologyWidth, canvasHeight, 3, 2, 40);
         foreach (var placement in layout.Placements)
         {
             var item = entries.First(entry => entry.Key == placement.Key);
@@ -606,6 +613,7 @@ public sealed partial class MainWindow : Window
                 WallpaperPath(item.Profile), item.Profile.FitMode, false, placement.IsConnected, MonitorShellRenderMode.Compact));
             Canvas.SetLeft(shell, placement.X);
             Canvas.SetTop(shell, placement.Y);
+            Canvas.SetZIndex(shell, (int)placement.Y);
             canvas.Children.Add(shell);
         }
         if (setup.MonitorProfiles.Count > profiles.Length)
@@ -1262,17 +1270,32 @@ public sealed partial class MainWindow : Window
         const double shellChromeHeight = 18;
         var descriptors = _displayList.ToDictionary(display => display.Id,
             display => Setups.GetMonitorVisualDescriptor(display, _displayList), StringComparer.OrdinalIgnoreCase);
+        // We pass 10000 for height so the layout engine scales based purely on width,
+        // and we pass 500 for gapY (to provide a comfortable UI pixel gap that fits labels).
         var layout = MonitorTopologyLayout.Calculate(_displayList.Select(display => new MonitorTopologyItem(
             display.Id, display.X, display.Y, display.Width, display.Height, descriptors[display.Id], true)),
-            MonitorCanvas.ActualWidth, Math.Max(1, MonitorCanvas.ActualHeight - labelHeight - shellChromeHeight), 8, 16);
-        foreach (var placement in layout.Placements)
+            MonitorCanvas.ActualWidth, 10000, 8, 16, 320);
+        
+        var minPlacementY = layout.Placements.Count > 0 ? layout.Placements.Min(p => p.Y) : 0;
+        double maxCanvasY = 181;
+        
+        foreach (var originalPlacement in layout.Placements)
         {
-            var display = _displayList.First(item => string.Equals(item.Id, placement.Key, StringComparison.OrdinalIgnoreCase));
-            var card = CreateMonitorShell(display, descriptors[display.Id], placement.Width, placement.Height, labelHeight);
-            Canvas.SetLeft(card, placement.X);
-            Canvas.SetTop(card, placement.Y);
+            // Normalize Y so the highest monitor starts at Y = 8 (padding)
+            var normalizedY = originalPlacement.Y - minPlacementY + 8;
+            var display = _displayList.First(item => string.Equals(item.Id, originalPlacement.Key, StringComparison.OrdinalIgnoreCase));
+            var card = CreateMonitorShell(display, descriptors[display.Id], originalPlacement.Width, originalPlacement.Height, labelHeight);
+            Canvas.SetLeft(card, originalPlacement.X);
+            Canvas.SetTop(card, normalizedY);
+            Canvas.SetZIndex(card, (int)normalizedY);
             MonitorCanvas.Children.Add(card);
+            
+            var cardBottom = normalizedY + originalPlacement.Height + shellChromeHeight + labelHeight + 12;
+            if (cardBottom > maxCanvasY) maxCanvasY = cardBottom;
         }
+        MonitorCanvas.Height = maxCanvasY;
+        
+        System.IO.File.WriteAllText(@"C:\Users\augal\.gemini\antigravity\scratch\Pane\layout_debug.txt", string.Join("\n", layout.Placements.Select(p => $"{p.Key}: Y={p.Y}, Height={p.Height}")));
     }
 
     private FrameworkElement CreateMonitorShell(MonitorInfo display, MonitorVisualDescriptor descriptor, double width, double height, double labelHeight)
@@ -1287,6 +1310,7 @@ public sealed partial class MainWindow : Window
         container.Children.Add(MonitorShellRenderer.Create(new(descriptor, width, height, WallpaperPath(profile),
             profile.FitMode, selected, true, MonitorShellRenderMode.Full, name)));
         var label = new TextBlock { Text = name, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, FontSize = 12,
+            Foreground = (Brush)Application.Current.Resources["SecondaryTextBrush"],
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = Math.Max(1, width) };
         Grid.SetRow(label, 1);

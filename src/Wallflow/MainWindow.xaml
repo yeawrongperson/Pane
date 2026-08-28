@@ -15,7 +15,7 @@
     </StackPanel>
     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8"><Button Content="Identify displays" Click="Identify_Click"/><Button Content="Refresh" Click="Refresh_Click"/></StackPanel>
    </Grid>
-   <Border Grid.Row="1" Margin="0,12,0,10" Padding="14" Height="210" CornerRadius="16" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Background="{StaticResource SurfaceBrush}"><Canvas x:Name="MonitorCanvas" Height="181" SizeChanged="Canvas_SizeChanged"/></Border>
+   <Border Grid.Row="1" Margin="0,12,0,10" Padding="14" MinHeight="210" CornerRadius="16" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Background="{StaticResource SurfaceBrush}"><Canvas x:Name="MonitorCanvas" MinHeight="181" SizeChanged="Canvas_SizeChanged"/></Border>
    <Border Grid.Row="2" Padding="18" Height="360" CornerRadius="16" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Background="{StaticResource SurfaceBrush}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
      <Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="176"/></Grid.ColumnDefinitions>
