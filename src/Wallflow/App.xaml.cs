@@ -15,10 +15,11 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         var window = new MainWindow(_startupOptions);
+        
         _window = window;
         var dispatcherQueue = window.DispatcherQueue;
         _activationCoordinator.RegisterWindowActivationHandler(() =>
-            dispatcherQueue.TryEnqueue(window.ShowAndActivate));
+            dispatcherQueue.TryEnqueue(window.Activate));
         window.Activate();
     }
 }

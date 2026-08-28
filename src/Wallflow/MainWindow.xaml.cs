@@ -70,17 +70,20 @@ public sealed partial class MainWindow : Window
                 Path.Combine(_settingsFolder, "setup-name.txt"));
         }
         if (startupOptions.AllowsWallpaperChanges) _wallpaper = new DesktopWallpaperService();
-        InitializeComponent(); LoadEmbeddedTitleBarLogo(); ExtendsContentIntoTitleBar = true; SetTitleBar(AppTitleBar);
-        _appWindow = GetAppWindow(); _appWindow.Resize(new SizeInt32(1100, 800));
+        InitializeComponent();
+        
+        // Disable custom titlebars entirely - use standard OS titlebar
+        ExtendsContentIntoTitleBar = false; 
+        AppTitleBar.Visibility = Visibility.Collapsed;
+        
+        // Remove MicaBackdrop which can cause extreme drag lag on some GPU drivers
+        // SystemBackdrop = new MicaBackdrop();
+        RootGrid.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(255, 20, 22, 27));
+        
+        _appWindow = GetAppWindow(); 
+        _appWindow.Resize(new SizeInt32(1100, 800));
+        
         SetEmbeddedWindowIcon();
-        _appWindow.TitleBar.ButtonBackgroundColor = Colors.Transparent; 
-        _appWindow.TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
-        _appWindow.TitleBar.ButtonForegroundColor = Colors.White;
-        _appWindow.TitleBar.ButtonHoverForegroundColor = Colors.White;
-        _appWindow.TitleBar.ButtonHoverBackgroundColor = Windows.UI.Color.FromArgb(25, 255, 255, 255);
-        _appWindow.TitleBar.ButtonPressedForegroundColor = Colors.White;
-        _appWindow.TitleBar.ButtonPressedBackgroundColor = Windows.UI.Color.FromArgb(51, 255, 255, 255);
-        _appWindow.TitleBar.ButtonInactiveForegroundColor = Colors.Gray;
         if (startupOptions.CreatesTrayIcon) _trayIcon = new TrayIconService(ShowAndActivate, ExitFromTray);
         _appWindow.Closing += (_, args) =>
         {
@@ -383,6 +386,7 @@ public sealed partial class MainWindow : Window
 
     private void RootGrid_SizeChanged(object sender, SizeChangedEventArgs e)
     {
+        if (Math.Abs(e.NewSize.Width - e.PreviousSize.Width) < 1.0 && Math.Abs(e.NewSize.Height - e.PreviousSize.Height) < 1.0) return;
         if (SetupPanel.Visibility == Visibility.Visible)
         {
             var position = GetSetupPanelPosition();
@@ -392,6 +396,7 @@ public sealed partial class MainWindow : Window
 
     private void SetupPanel_SizeChanged(object sender, SizeChangedEventArgs e)
     {
+        if (Math.Abs(e.NewSize.Width - e.PreviousSize.Width) < 1.0 && Math.Abs(e.NewSize.Height - e.PreviousSize.Height) < 1.0) return;
         UpdateSetupPanelShadowSize();
         if (SetupPanel.Visibility == Visibility.Visible)
         {
@@ -1294,8 +1299,6 @@ public sealed partial class MainWindow : Window
             if (cardBottom > maxCanvasY) maxCanvasY = cardBottom;
         }
         MonitorCanvas.Height = maxCanvasY;
-        
-        System.IO.File.WriteAllText(@"C:\Users\augal\.gemini\antigravity\scratch\Pane\layout_debug.txt", string.Join("\n", layout.Placements.Select(p => $"{p.Key}: Y={p.Y}, Height={p.Height}")));
     }
 
     private FrameworkElement CreateMonitorShell(MonitorInfo display, MonitorVisualDescriptor descriptor, double width, double height, double labelHeight)
@@ -1459,7 +1462,11 @@ public sealed partial class MainWindow : Window
             AutomationProperties.SetName(MonitorNameButton, $"Rename {SelectedName.Text}");
         }
     }
-    private void WallpaperPreviewStage_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateWallpaperPreviewViewport();
+    private void WallpaperPreviewStage_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (Math.Abs(e.NewSize.Width - e.PreviousSize.Width) < 1.0 && Math.Abs(e.NewSize.Height - e.PreviousSize.Height) < 1.0) return;
+        UpdateWallpaperPreviewViewport();
+    }
     private void UpdateWallpaperPreviewViewport()
     {
         var viewport = WallpaperPreviewLayout.Calculate(
@@ -1470,9 +1477,13 @@ public sealed partial class MainWindow : Window
         WallpaperPreviewViewport.Width = viewport.Width;
         WallpaperPreviewViewport.Height = viewport.Height;
     }
-    private void SetPreview(string? path) { var exists = File.Exists(path); EmptyPreview.Visibility = exists ? Visibility.Collapsed : Visibility.Visible; WallpaperPreview.Stretch = _selected is null ? Stretch.Uniform : PreviewStretch(Profile(_selected).FitMode); WallpaperPreview.Source = exists ? new BitmapImage(new Uri(path!)) : null; }
+    private void SetPreview(string? path) { var exists = File.Exists(path); EmptyPreview.Visibility = exists ? Visibility.Collapsed : Visibility.Visible; WallpaperPreview.Stretch = _selected is null ? Stretch.Uniform : PreviewStretch(Profile(_selected).FitMode); WallpaperPreview.Source = exists ? new BitmapImage(new Uri(path!)) { DecodePixelHeight = 350 } : null; }
     private async void Refresh_Click(object sender, RoutedEventArgs e) { CommitEditorToProfile(); await RefreshAsync(); }
-    private void Canvas_SizeChanged(object sender, SizeChangedEventArgs e) => RenderMonitors();
+    private void Canvas_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (Math.Abs(e.NewSize.Width - e.PreviousSize.Width) < 1.0) return;
+        RenderMonitors();
+    }
     private void Identify_Click(object sender, RoutedEventArgs e)
     {
         ValidationText.Text = "Display identification overlays are planned; refresh and topology detection are active now.";

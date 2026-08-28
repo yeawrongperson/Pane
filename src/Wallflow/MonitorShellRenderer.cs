@@ -104,8 +104,9 @@ internal static class MonitorShellRenderer
         var inset = Math.Min(3, Math.Min(width, height) * .08);
         var screenWidth = Math.Max(1, width - inset * 2);
         var screenHeight = Math.Max(1, height - inset * 2);
-        var screenGeometry = CurvedGeometry(screenWidth, screenHeight, Math.Max(1, depth * .72));
-        var screen = CreateCurvedScreen(request, screenWidth, screenHeight, screenGeometry);
+        var clip = new RectangleGeometry { Rect = new Windows.Foundation.Rect(0, 0, screenWidth, screenHeight) };
+        var screen = CreateScreen(request, screenWidth, screenHeight, clip);
+        screen.CornerRadius = new CornerRadius(2); // Soften corners so they don't poke out of the curved bezel
         screen.Margin = new Thickness(inset);
         var grid = new Grid { Width = width, Height = height };
         grid.Children.Add(border);
@@ -128,9 +129,10 @@ internal static class MonitorShellRenderer
         {
             try
             {
+                var bmp = new BitmapImage(new Uri(request.WallpaperPath)) { DecodePixelWidth = (int)(width * 2) };
                 screen.Children.Add(new Image
                 {
-                    Source = new BitmapImage(new Uri(request.WallpaperPath)),
+                    Source = bmp,
                     Stretch = PreviewStretch(request.FitMode),
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center
@@ -155,7 +157,8 @@ internal static class MonitorShellRenderer
         {
             try
             {
-                fill = new ImageBrush { ImageSource = new BitmapImage(new Uri(request.WallpaperPath)),
+                var bmp = new BitmapImage(new Uri(request.WallpaperPath)) { DecodePixelWidth = (int)(width * 2) };
+                fill = new ImageBrush { ImageSource = bmp,
                     Stretch = PreviewStretch(request.FitMode), AlignmentX = AlignmentX.Center, AlignmentY = AlignmentY.Center };
             }
             catch { }
