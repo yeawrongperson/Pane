@@ -1354,7 +1354,33 @@ public sealed partial class MainWindow : Window
         AutomationProperties.SetName(DisplayStyleBox, $"Display style for {SelectedName.Text}");
         _updatingEditor = false;
         SetPreview(profile.LastWallpaperPath ?? profile.StaticImagePath); ValidationText.Text = ""; RenderMonitors();
+        UpdateMonitorTabs();
     }
+    
+    private bool _updatingTabs;
+    private void UpdateMonitorTabs()
+    {
+        _updatingTabs = true;
+        MonitorTabs.Items.Clear();
+        foreach (var display in _displayList)
+        {
+            var item = new Microsoft.UI.Xaml.Controls.SelectorBarItem { Text = MonitorDisplayName(display), Tag = display.Id };
+            MonitorTabs.Items.Add(item);
+            if (_selected?.Id == display.Id) MonitorTabs.SelectedItem = item;
+        }
+        _updatingTabs = false;
+    }
+
+    private void MonitorTabs_SelectionChanged(Microsoft.UI.Xaml.Controls.SelectorBar sender, Microsoft.UI.Xaml.Controls.SelectorBarSelectionChangedEventArgs args)
+    {
+        if (_updatingTabs || sender.SelectedItem?.Tag is not string id) return;
+        var monitor = _displayList.FirstOrDefault(m => m.Id == id);
+        if (monitor is not null && _selected?.Id != monitor.Id)
+        {
+            SelectMonitor(monitor);
+        }
+    }
+
     private ComboBoxItem? FindDisplayStyleItem(DisplayShellStyle style)
         => DisplayStyleBox.Items.OfType<ComboBoxItem>().FirstOrDefault(item =>
             Enum.TryParse<DisplayShellStyle>(item.Tag?.ToString(), out var itemStyle) && itemStyle == style);
@@ -1460,6 +1486,7 @@ public sealed partial class MainWindow : Window
         {
             SelectedName.Text = MonitorDisplayName(_selected);
             AutomationProperties.SetName(MonitorNameButton, $"Rename {SelectedName.Text}");
+            UpdateMonitorTabs();
         }
     }
     private void WallpaperPreviewStage_SizeChanged(object sender, SizeChangedEventArgs e)
