@@ -3,19 +3,23 @@
     <Grid.RowDefinitions><RowDefinition Height="56"/><RowDefinition Height="*"/></Grid.RowDefinitions>
   <Grid x:Name="AppTitleBar" Padding="28,0" IsHitTestVisible="False"><StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="10"><Image x:Name="TitleBarLogo" Width="30" Height="30" Stretch="Uniform"/><TextBlock Text="Pane" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel></Grid>
   <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalContentAlignment="Stretch"><Grid><Grid MaxWidth="1080" MinWidth="860" Padding="24,10,24,12" HorizontalAlignment="Center"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-   <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-    <StackPanel>
-     <Button x:Name="SetupSwitcherButton" Style="{StaticResource SetupHeaderButtonStyle}" AutomationProperties.Name="Open setups" Click="SetupSwitcherButton_Click">
-      <StackPanel Orientation="Horizontal" Spacing="9">
-       <TextBlock x:Name="ActiveSetupName" Text="My Setup" FontSize="28" FontWeight="SemiBold" MaxWidth="460" TextTrimming="CharacterEllipsis"/>
-       <FontIcon Glyph="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="13" Foreground="{StaticResource SecondaryTextBrush}" VerticalAlignment="Center"/>
+   <Expander Grid.Row="0" Grid.RowSpan="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,10" IsExpanded="True" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" CornerRadius="16">
+    <Expander.Header>
+     <Grid HorizontalAlignment="Stretch" Margin="0,4"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <StackPanel>
+       <Button x:Name="SetupSwitcherButton" Style="{StaticResource SetupHeaderButtonStyle}" AutomationProperties.Name="Open setups" Click="SetupSwitcherButton_Click">
+        <StackPanel Orientation="Horizontal" Spacing="9">
+         <TextBlock x:Name="ActiveSetupName" Text="My Setup" FontSize="28" FontWeight="SemiBold" MaxWidth="460" TextTrimming="CharacterEllipsis"/>
+         <FontIcon Glyph="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="13" Foreground="{StaticResource SecondaryTextBrush}" VerticalAlignment="Center"/>
+        </StackPanel>
+       </Button>
+       <TextBlock x:Name="SetupSummary" Text="Finding your displays." Foreground="{StaticResource SecondaryTextBrush}" Margin="0,7,0,0"/>
       </StackPanel>
-     </Button>
-     <TextBlock x:Name="SetupSummary" Text="Finding your displays…" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,7,0,0"/>
-    </StackPanel>
-    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8"><Button Content="Identify displays" Click="Identify_Click"/><Button Content="Refresh" Click="Refresh_Click"/></StackPanel>
-   </Grid>
-   <Border Grid.Row="1" Margin="0,12,0,10" Padding="14" MinHeight="210" CornerRadius="16" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Background="{StaticResource SurfaceBrush}"><Canvas x:Name="MonitorCanvas" MinHeight="181" SizeChanged="Canvas_SizeChanged"/></Border>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8"><Button Content="Identify displays" Click="Identify_Click"/><Button Content="Refresh" Click="Refresh_Click"/></StackPanel>
+     </Grid>
+    </Expander.Header>
+    <Canvas x:Name="MonitorCanvas" MinHeight="181" SizeChanged="Canvas_SizeChanged" Margin="14"/>
+   </Expander>
    <Border Grid.Row="2" Padding="18" Height="360" CornerRadius="16" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Background="{StaticResource SurfaceBrush}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
      <Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="176"/></Grid.ColumnDefinitions>
