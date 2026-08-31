@@ -70,10 +70,20 @@ public sealed partial class MainWindow : Window
                 Path.Combine(_settingsFolder, "setup-name.txt"));
         }
         if (startupOptions.AllowsWallpaperChanges) _wallpaper = new DesktopWallpaperService();
-        InitializeComponent(); LoadEmbeddedTitleBarLogo(); ExtendsContentIntoTitleBar = true; SetTitleBar(AppTitleBar);
-        _appWindow = GetAppWindow(); _appWindow.Resize(new SizeInt32(1100, 800));
+        InitializeComponent();
+        
+        // Disable custom titlebars entirely - use standard OS titlebar
+        ExtendsContentIntoTitleBar = false; 
+        AppTitleBar.Visibility = Visibility.Collapsed;
+        
+        // Remove MicaBackdrop which can cause extreme drag lag on some GPU drivers
+        // SystemBackdrop = new MicaBackdrop();
+        RootGrid.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(255, 20, 22, 27));
+        
+        _appWindow = GetAppWindow(); 
+        _appWindow.Resize(new SizeInt32(1100, 800));
+        
         SetEmbeddedWindowIcon();
-        _appWindow.TitleBar.ButtonBackgroundColor = Colors.Transparent; _appWindow.TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
         if (startupOptions.CreatesTrayIcon) _trayIcon = new TrayIconService(ShowAndActivate, ExitFromTray);
         _appWindow.Closing += (_, args) =>
         {
@@ -376,6 +386,7 @@ public sealed partial class MainWindow : Window
 
     private void RootGrid_SizeChanged(object sender, SizeChangedEventArgs e)
     {
+        if (Math.Abs(e.NewSize.Width - e.PreviousSize.Width) < 1.0 && Math.Abs(e.NewSize.Height - e.PreviousSize.Height) < 1.0) return;
         if (SetupPanel.Visibility == Visibility.Visible)
         {
             var position = GetSetupPanelPosition();
@@ -385,6 +396,7 @@ public sealed partial class MainWindow : Window
 
     private void SetupPanel_SizeChanged(object sender, SizeChangedEventArgs e)
     {
+        if (Math.Abs(e.NewSize.Width - e.PreviousSize.Width) < 1.0 && Math.Abs(e.NewSize.Height - e.PreviousSize.Height) < 1.0) return;
         UpdateSetupPanelShadowSize();
         if (SetupPanel.Visibility == Visibility.Visible)
         {
@@ -598,7 +610,7 @@ public sealed partial class MainWindow : Window
         var topologyWidth = setup.MonitorProfiles.Count > visibleLimit ? 94d : canvasWidth;
         var layout = MonitorTopologyLayout.Calculate(entries.Select(item => new MonitorTopologyItem(item.Key,
             item.Profile.DisplayX, item.Profile.DisplayY, item.Profile.DisplayWidth, item.Profile.DisplayHeight,
-            item.Descriptor, item.Live is not null)), topologyWidth, canvasHeight, 3, 2);
+            item.Descriptor, item.Live is not null)), topologyWidth, canvasHeight, 3, 2, 40);
         foreach (var placement in layout.Placements)
         {
             var item = entries.First(entry => entry.Key == placement.Key);
@@ -606,6 +618,7 @@ public sealed partial class MainWindow : Window
                 WallpaperPath(item.Profile), item.Profile.FitMode, false, placement.IsConnected, MonitorShellRenderMode.Compact));
             Canvas.SetLeft(shell, placement.X);
             Canvas.SetTop(shell, placement.Y);
+            Canvas.SetZIndex(shell, (int)placement.Y);
             canvas.Children.Add(shell);
         }
         if (setup.MonitorProfiles.Count > profiles.Length)
@@ -1262,17 +1275,30 @@ public sealed partial class MainWindow : Window
         const double shellChromeHeight = 18;
         var descriptors = _displayList.ToDictionary(display => display.Id,
             display => Setups.GetMonitorVisualDescriptor(display, _displayList), StringComparer.OrdinalIgnoreCase);
+        // We pass 10000 for height so the layout engine scales based purely on width,
+        // and we pass 500 for gapY (to provide a comfortable UI pixel gap that fits labels).
         var layout = MonitorTopologyLayout.Calculate(_displayList.Select(display => new MonitorTopologyItem(
             display.Id, display.X, display.Y, display.Width, display.Height, descriptors[display.Id], true)),
-            MonitorCanvas.ActualWidth, Math.Max(1, MonitorCanvas.ActualHeight - labelHeight - shellChromeHeight), 8, 16);
-        foreach (var placement in layout.Placements)
+            MonitorCanvas.ActualWidth, 10000, 8, 16, 320);
+        
+        var minPlacementY = layout.Placements.Count > 0 ? layout.Placements.Min(p => p.Y) : 0;
+        double maxCanvasY = 181;
+        
+        foreach (var originalPlacement in layout.Placements)
         {
-            var display = _displayList.First(item => string.Equals(item.Id, placement.Key, StringComparison.OrdinalIgnoreCase));
-            var card = CreateMonitorShell(display, descriptors[display.Id], placement.Width, placement.Height, labelHeight);
-            Canvas.SetLeft(card, placement.X);
-            Canvas.SetTop(card, placement.Y);
+            // Normalize Y so the highest monitor starts at Y = 8 (padding)
+            var normalizedY = originalPlacement.Y - minPlacementY + 8;
+            var display = _displayList.First(item => string.Equals(item.Id, originalPlacement.Key, StringComparison.OrdinalIgnoreCase));
+            var card = CreateMonitorShell(display, descriptors[display.Id], originalPlacement.Width, originalPlacement.Height, labelHeight);
+            Canvas.SetLeft(card, originalPlacement.X);
+            Canvas.SetTop(card, normalizedY);
+            Canvas.SetZIndex(card, (int)normalizedY);
             MonitorCanvas.Children.Add(card);
+            
+            var cardBottom = normalizedY + originalPlacement.Height + shellChromeHeight + labelHeight + 12;
+            if (cardBottom > maxCanvasY) maxCanvasY = cardBottom;
         }
+        MonitorCanvas.Height = maxCanvasY;
     }
 
     private FrameworkElement CreateMonitorShell(MonitorInfo display, MonitorVisualDescriptor descriptor, double width, double height, double labelHeight)
@@ -1287,6 +1313,7 @@ public sealed partial class MainWindow : Window
         container.Children.Add(MonitorShellRenderer.Create(new(descriptor, width, height, WallpaperPath(profile),
             profile.FitMode, selected, true, MonitorShellRenderMode.Full, name)));
         var label = new TextBlock { Text = name, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, FontSize = 12,
+            Foreground = (Brush)Application.Current.Resources["SecondaryTextBrush"],
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = Math.Max(1, width) };
         Grid.SetRow(label, 1);
@@ -1327,7 +1354,33 @@ public sealed partial class MainWindow : Window
         AutomationProperties.SetName(DisplayStyleBox, $"Display style for {SelectedName.Text}");
         _updatingEditor = false;
         SetPreview(profile.LastWallpaperPath ?? profile.StaticImagePath); ValidationText.Text = ""; RenderMonitors();
+        UpdateMonitorTabs();
     }
+    
+    private bool _updatingTabs;
+    private void UpdateMonitorTabs()
+    {
+        _updatingTabs = true;
+        MonitorTabs.Items.Clear();
+        foreach (var display in _displayList)
+        {
+            var item = new Microsoft.UI.Xaml.Controls.SelectorBarItem { Text = MonitorDisplayName(display), Tag = display.Id };
+            MonitorTabs.Items.Add(item);
+            if (_selected?.Id == display.Id) MonitorTabs.SelectedItem = item;
+        }
+        _updatingTabs = false;
+    }
+
+    private void MonitorTabs_SelectionChanged(Microsoft.UI.Xaml.Controls.SelectorBar sender, Microsoft.UI.Xaml.Controls.SelectorBarSelectionChangedEventArgs args)
+    {
+        if (_updatingTabs || sender.SelectedItem?.Tag is not string id) return;
+        var monitor = _displayList.FirstOrDefault(m => m.Id == id);
+        if (monitor is not null && _selected?.Id != monitor.Id)
+        {
+            SelectMonitor(monitor);
+        }
+    }
+
     private ComboBoxItem? FindDisplayStyleItem(DisplayShellStyle style)
         => DisplayStyleBox.Items.OfType<ComboBoxItem>().FirstOrDefault(item =>
             Enum.TryParse<DisplayShellStyle>(item.Tag?.ToString(), out var itemStyle) && itemStyle == style);
@@ -1433,9 +1486,14 @@ public sealed partial class MainWindow : Window
         {
             SelectedName.Text = MonitorDisplayName(_selected);
             AutomationProperties.SetName(MonitorNameButton, $"Rename {SelectedName.Text}");
+            UpdateMonitorTabs();
         }
     }
-    private void WallpaperPreviewStage_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateWallpaperPreviewViewport();
+    private void WallpaperPreviewStage_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (Math.Abs(e.NewSize.Width - e.PreviousSize.Width) < 1.0 && Math.Abs(e.NewSize.Height - e.PreviousSize.Height) < 1.0) return;
+        UpdateWallpaperPreviewViewport();
+    }
     private void UpdateWallpaperPreviewViewport()
     {
         var viewport = WallpaperPreviewLayout.Calculate(
@@ -1446,9 +1504,13 @@ public sealed partial class MainWindow : Window
         WallpaperPreviewViewport.Width = viewport.Width;
         WallpaperPreviewViewport.Height = viewport.Height;
     }
-    private void SetPreview(string? path) { var exists = File.Exists(path); EmptyPreview.Visibility = exists ? Visibility.Collapsed : Visibility.Visible; WallpaperPreview.Stretch = _selected is null ? Stretch.Uniform : PreviewStretch(Profile(_selected).FitMode); WallpaperPreview.Source = exists ? new BitmapImage(new Uri(path!)) : null; }
+    private void SetPreview(string? path) { var exists = File.Exists(path); EmptyPreview.Visibility = exists ? Visibility.Collapsed : Visibility.Visible; WallpaperPreview.Stretch = _selected is null ? Stretch.Uniform : PreviewStretch(Profile(_selected).FitMode); WallpaperPreview.Source = exists ? new BitmapImage(new Uri(path!)) { DecodePixelHeight = 350 } : null; }
     private async void Refresh_Click(object sender, RoutedEventArgs e) { CommitEditorToProfile(); await RefreshAsync(); }
-    private void Canvas_SizeChanged(object sender, SizeChangedEventArgs e) => RenderMonitors();
+    private void Canvas_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (Math.Abs(e.NewSize.Width - e.PreviousSize.Width) < 1.0) return;
+        RenderMonitors();
+    }
     private void Identify_Click(object sender, RoutedEventArgs e)
     {
         ValidationText.Text = "Display identification overlays are planned; refresh and topology detection are active now.";
