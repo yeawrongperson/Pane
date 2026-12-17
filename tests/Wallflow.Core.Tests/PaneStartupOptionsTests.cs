@@ -12,6 +12,7 @@ public sealed class PaneStartupOptionsTests
         var options = PaneStartupOptions.Parse([]);
 
         Assert.AreEqual(PaneStartupMode.Normal, options.Mode);
+        Assert.IsFalse(options.StartsMinimized);
         Assert.AreEqual(SingleInstanceActivationCoordinator.InstanceKey, options.InstanceKey);
         Assert.IsTrue(options.UsesPersistentProfileState);
         Assert.IsTrue(options.RunsLegacyProfileMigration);
@@ -29,6 +30,19 @@ public sealed class PaneStartupOptionsTests
         => Assert.AreEqual(PaneStartupMode.SmokeTest, PaneStartupOptions.Parse([PaneStartupOptions.SmokeTestArgument]).Mode);
 
     [TestMethod]
+    public void Saved_preference_starts_normal_launch_minimized()
+    {
+        var options = PaneStartupOptions.Parse([], startMinimizedPreference: true);
+
+        Assert.IsTrue(options.StartsMinimized);
+        Assert.IsFalse(options.ActivatesWindowOnLaunch);
+    }
+
+    [TestMethod]
+    public void Command_line_can_start_normal_launch_minimized()
+        => Assert.IsTrue(PaneStartupOptions.Parse([PaneStartupOptions.MinimizedArgument]).StartsMinimized);
+
+    [TestMethod]
     public void Smoke_mode_suppresses_all_persistent_and_wallpaper_behavior()
     {
         var options = PaneStartupOptions.Parse([PaneStartupOptions.SmokeTestArgument]);
@@ -38,6 +52,8 @@ public sealed class PaneStartupOptionsTests
         Assert.IsFalse(options.StartsPersistedSlideshows);
         Assert.IsFalse(options.AllowsWallpaperChanges);
         Assert.IsFalse(options.CreatesTrayIcon);
+        Assert.IsFalse(options.StartsMinimized);
+        Assert.IsTrue(options.ActivatesWindowOnLaunch);
     }
 
     [TestMethod]

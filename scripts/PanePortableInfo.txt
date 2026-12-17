@@ -1,0 +1,25 @@
+Pane - portable Windows x64 edition
+
+Extract the complete ZIP into a folder you want to keep. This edition does
+not register an installed application, create shortcuts, or add an uninstall
+entry in Windows Apps.
+
+On a new PC, run Pane Setup.exe with an internet connection to prepare the
+Microsoft Visual C++ x64 and WebView2 runtimes. Then open Pane.exe normally.
+.NET and the Windows App SDK are included; no development SDK is needed.
+
+Pane's saved data lives in %LOCALAPPDATA%\Pane. It is shared with an installed
+copy of Pane, and is not carried to another PC by copying these executables.
+
+Closing the window leaves Pane running in the notification area. Choose
+Exit Pane from its notification-area menu before moving or removing files.
+
+To remove the portable application, delete this extracted folder after
+exiting. Keep the saved-data folder to retain your configuration. For complete
+data removal, first select a wallpaper through Windows Settings, then remove
+%LOCALAPPDATA%\Pane. This also removes Setups, preferences and imported copies
+of wallpapers used by other Pane copies. Original images elsewhere and shared
+Microsoft runtimes should be kept.
+
+For a standard installation and Windows Apps uninstall entry, choose the
+separate Pane-<version>-win-x64-Setup.exe download instead.

@@ -338,6 +338,64 @@ public sealed class MonitorTopologyLayoutTests
         CollectionAssert.AreEqual(first.Placements.ToArray(), second.Placements.ToArray());
     }
 
+    [DataTestMethod]
+    [DataRow(500d, 160d)]
+    [DataRow(112d, 48d)]
+    public void Primary_clone_and_adjacent_display_remain_individually_visible(double width, double height)
+    {
+        var items = new[]
+        {
+            Item("primary", 0, 0, 1920, 1080),
+            Item("clone", 0, 0, 1920, 1080),
+            Item("right", 1920, 0, 1920, 1080)
+        };
+        var result = MonitorTopologyLayout.Calculate(items, width, height, 3, 12);
+
+        AssertNoOverlaps(result);
+        AssertInBounds(result, width, height);
+        Assert.IsTrue(result.Placements[0].X + result.Placements[0].Width <= result.Placements[1].X + 1e-7);
+        Assert.IsTrue(result.Placements[1].X + result.Placements[1].Width <= result.Placements[2].X + 1e-7);
+        Assert.AreEqual(result.Placements[0].Y, result.Placements[2].Y, 1e-7);
+        CollectionAssert.AreEqual(result.Placements.ToArray(),
+            MonitorTopologyLayout.Calculate(items, width, height, 3, 12).Placements.ToArray());
+    }
+
+    [DataTestMethod]
+    [DataRow(500d, 160d)]
+    [DataRow(112d, 48d)]
+    public void Transitive_top_and_bottom_alignment_cannot_overlap_a_vertical_stack(double width, double height)
+    {
+        var result = MonitorTopologyLayout.Calculate([
+            Item("top", 0, 0, 1920, 1080),
+            Item("bottom", 0, 1080, 1920, 1080),
+            Item("tall", 1920, 0, 1920, 2160)
+        ], width, height, 3, 12);
+        var top = result.Placements[0];
+        var bottom = result.Placements[1];
+        var tall = result.Placements[2];
+
+        AssertNoOverlaps(result);
+        AssertInBounds(result, width, height);
+        Assert.AreEqual(top.X, bottom.X, 1e-7);
+        Assert.IsTrue(Bottom(top) <= bottom.Y + 1e-7);
+        Assert.IsTrue(top.X + top.Width <= tall.X + 1e-7);
+    }
+
+    [DataTestMethod]
+    [DataRow(1919d, 0d, true)]
+    [DataRow(0d, 1079d, false)]
+    public void One_pixel_raw_overlap_is_separated_on_its_shallow_axis(double x, double y, bool horizontal)
+    {
+        var result = Layout(Item("first", 0, 0, 1920, 1080), Item("second", x, y, 1920, 1080));
+        var first = result.Placements[0];
+        var second = result.Placements[1];
+
+        AssertNoOverlaps(result);
+        AssertInBounds(result, 500, 160);
+        if (horizontal) Assert.IsTrue(first.X + first.Width <= second.X + 1e-7);
+        else Assert.IsTrue(Bottom(first) <= second.Y + 1e-7);
+    }
+
     private static MonitorTopologyResult Layout(params MonitorTopologyItem[] items)
         => MonitorTopologyLayout.Calculate(items, 500, 160, 8, 12);
     private static MonitorTopologyResult FarTvLayout(double tvX)

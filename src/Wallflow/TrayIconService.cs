@@ -31,7 +31,7 @@ internal sealed class TrayIconService : IDisposable
         if (_hasShownBackgroundNotice) return;
         _hasShownBackgroundNotice = true;
         _icon.BalloonTipTitle = "Pane is still running";
-        _icon.BalloonTipText = "Your per-monitor slideshows will continue in the background.";
+        _icon.BalloonTipText = "Your slideshows and live wallpapers will continue in the background.";
         _icon.ShowBalloonTip(2500);
     }
 

@@ -79,6 +79,69 @@ public static class MonitorTopologyLayout
     }
 
     /// <summary>
+    /// Reserves an unscaled footer below each monitor. The canvas may grow vertically
+    /// to keep stacked cards readable without changing monitor aspect ratios.
+    /// </summary>
+    public static MonitorTopologyResult CalculateWithFooters(
+        IEnumerable<MonitorTopologyItem> source,
+        double viewportWidth,
+        double viewportHeight,
+        double padding,
+        double gap,
+        double footerHeight,
+        double minimumScreenHeight = 80)
+    {
+        var layout = Calculate(source, viewportWidth, viewportHeight, padding, gap);
+        var footer = FinitePositive(footerHeight, 0);
+        if (layout.Placements.Count == 0 || footer == 0) return layout;
+
+        var left = layout.Placements.Min(item => item.X);
+        var top = layout.Placements.Min(item => item.Y);
+        var screens = layout.Placements.Select(item => item with { X = item.X - left, Y = item.Y - top }).ToArray();
+        var footerOffsets = new double[screens.Length];
+        var ordered = Enumerable.Range(0, screens.Length).OrderBy(index => screens[index].Y).ThenBy(index => index).ToArray();
+        for (var rank = 0; rank < ordered.Length; rank++)
+        {
+            var index = ordered[rank];
+            var screen = screens[index];
+            foreach (var previous in ordered.Take(rank))
+            {
+                var above = screens[previous];
+                if (above.X < screen.X + screen.Width - 1e-7 && screen.X < above.X + above.Width - 1e-7 &&
+                    above.Y + above.Height <= screen.Y + 1e-7)
+                    footerOffsets[index] = Math.Max(footerOffsets[index], footerOffsets[previous] + footer);
+            }
+        }
+
+        var safeWidth = FinitePositive(viewportWidth, 1);
+        var safeHeight = FinitePositive(viewportHeight, 1);
+        var safePadding = ClampFinite(padding, 0, Math.Min(safeWidth, safeHeight) / 2);
+        var availableWidth = Math.Max(1, safeWidth - safePadding * 2);
+        var widthScale = availableWidth / layout.ContentWidth;
+        var minimumScale = Math.Min(widthScale, screens.Max(item => FinitePositive(minimumScreenHeight, 1) / item.Height));
+        var requiredHeight = screens.Select((item, index) =>
+            (item.Y + item.Height) * minimumScale + footerOffsets[index] + footer).Max();
+        var availableHeight = Math.Max(Math.Max(1, safeHeight - safePadding * 2), requiredHeight);
+        var scale = Math.Min(widthScale, screens.Select((item, index) =>
+            (availableHeight - footerOffsets[index] - footer) / (item.Y + item.Height)).Min());
+
+        var renderedWidth = layout.ContentWidth * scale;
+        var renderedHeight = screens.Select((item, index) =>
+            (item.Y + item.Height) * scale + footerOffsets[index] + footer).Max();
+        var offsetX = safePadding + (availableWidth - renderedWidth) / 2;
+        var offsetY = safePadding + (availableHeight - renderedHeight) / 2;
+        var placements = screens.Select((item, index) => item with
+        {
+            X = offsetX + item.X * scale,
+            Y = offsetY + item.Y * scale + footerOffsets[index],
+            Width = item.Width * scale,
+            Height = item.Height * scale,
+            Scale = item.Scale * scale
+        }).ToArray();
+        return new(placements, renderedWidth, renderedHeight, layout.Scale * scale);
+    }
+
+    /// <summary>
     /// Preserves ordinary desktop gaps, then smoothly compresses larger gaps toward a finite visual cap.
     /// </summary>
     public static double CompressDesktopGap(double rawGap)
@@ -159,6 +222,13 @@ public static class MonitorTopologyLayout
         var edges = new List<AlignmentConstraint>();
         foreach (var candidate in candidates.OrderBy(candidate => candidate.Error).ThenBy(candidate => candidate.FirstIndex).ThenBy(candidate => candidate.SecondIndex))
         {
+            var firstRoot = forest.Find(candidate.FirstIndex);
+            var secondRoot = forest.Find(candidate.SecondIndex);
+            if (firstRoot == secondRoot) continue;
+            var firstGroup = items.Where(item => forest.Find(item.Index) == firstRoot).ToArray();
+            var secondGroup = items.Where(item => forest.Find(item.Index) == secondRoot).ToArray();
+            // An indirect alignment must not lock overlapping neighbors into one group.
+            if (firstGroup.Any(first => secondGroup.Any(second => !SeparatedOnOtherAxis(first, second, horizontal)))) continue;
             if (!forest.Union(candidate.FirstIndex, candidate.SecondIndex)) continue;
             edges.Add(candidate);
         }
@@ -213,12 +283,12 @@ public static class MonitorTopologyLayout
             foreach (var previous in ordered)
             {
                 if (previous.Index == item.Index) break;
+                if (alignmentGroups[previous.Index] == alignmentGroups[item.Index] ||
+                    !ShouldSeparateOnAxis(previous, item, horizontal)) continue;
                 var start = horizontal ? item.RawX : item.RawY;
                 var previousStart = horizontal ? previous.RawX : previous.RawY;
                 var previousLength = horizontal ? previous.RawWidth : previous.RawHeight;
                 var previousEnd = SafeEnd(previousStart, previousLength);
-                if (previousEnd > start || !ShouldSeparateOnAxis(previous, item, horizontal)) continue;
-
                 var previousVisualLength = horizontal ? previous.Width : previous.Height;
                 var required = positions[previous.Index] + previousVisualLength + visualGap +
                     CompressDesktopGap(PositiveDifference(start, previousEnd));
@@ -299,11 +369,25 @@ public static class MonitorTopologyLayout
 
     private static bool ShouldSeparateOnAxis(NormalizedItem first, NormalizedItem second, bool horizontal)
     {
-        if (OverlapsOnOtherAxis(first, second, horizontal)) return true;
+        var overlapsOther = OverlapsOnOtherAxis(first, second, horizontal);
+        var overlapsThis = OverlapsOnOtherAxis(first, second, !horizontal);
+        if (overlapsOther && overlapsThis)
+        {
+            // Resolve raw overlaps on the shallower axis; exact clones use horizontal order.
+            var overlapX = OverlapFraction(first.RawX, first.RawWidth, second.RawX, second.RawWidth);
+            var overlapY = OverlapFraction(first.RawY, first.RawHeight, second.RawY, second.RawHeight);
+            return horizontal ? overlapX <= overlapY : overlapY < overlapX;
+        }
+        if (overlapsOther) return true;
+        if (overlapsThis) return false;
         var axisGap = EdgeGap(first, second, horizontal);
         var otherAxisGap = EdgeGap(first, second, !horizontal);
         return axisGap <= otherAxisGap;
     }
+
+    private static double OverlapFraction(double firstStart, double firstLength, double secondStart, double secondLength)
+        => Math.Max(0, Math.Min(SafeEnd(firstStart, firstLength), SafeEnd(secondStart, secondLength)) -
+            Math.Max(firstStart, secondStart)) / Math.Min(firstLength, secondLength);
 
     private static double EdgeGap(NormalizedItem first, NormalizedItem second, bool horizontal)
     {

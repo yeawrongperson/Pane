@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Wallflow.Core;
 
@@ -61,6 +62,24 @@ public sealed class SetupTests
     }
 
     [TestMethod]
+    public void Duplicated_setup_retains_independent_background_colors_per_monitor()
+    {
+        var first = Profile(MonitorA);
+        first.BackgroundColor = "#123456";
+        var second = Profile(MonitorB);
+        second.BackgroundColor = "#ABCDEF";
+        var manager = new SetupManager(SetupManager.CreateInitialState("Source", [first, second]));
+
+        var copy = manager.Duplicate(manager.ActiveSetup.Id);
+
+        CollectionAssert.AreEqual(new[] { "#123456", "#ABCDEF" },
+            copy.MonitorProfiles.Select(profile => profile.BackgroundColor).ToArray());
+        copy.MonitorProfiles[0].BackgroundColor = "#FFFFFF";
+        Assert.AreEqual("#123456", manager.ActiveSetup.MonitorProfiles[0].BackgroundColor);
+        Assert.AreEqual("#ABCDEF", copy.MonitorProfiles[1].BackgroundColor);
+    }
+
+    [TestMethod]
     public void Editing_duplicate_cannot_mutate_source_setup()
     {
         var manager = new SetupManager(SetupManager.CreateInitialState("Source", [Profile(MonitorA, "source.jpg")]));
@@ -69,6 +88,27 @@ public sealed class SetupTests
         duplicate.MonitorProfiles[0].StaticImagePath = "copy.jpg";
 
         Assert.AreEqual("source.jpg", manager.ActiveSetup.MonitorProfiles[0].StaticImagePath);
+    }
+
+    [TestMethod]
+    public void Duplicated_setup_preserves_live_wallpaper_without_sharing_its_options()
+    {
+        var profile = Profile(MonitorA, "fallback.jpg");
+        profile.Mode = WallpaperMode.Live;
+        profile.LiveWallpaperId = "neon-heights";
+        profile.LiveWallpaperSettings["neon-heights"] = new()
+        {
+            ["bassSensitivity"] = JsonSerializer.SerializeToElement(70)
+        };
+        var manager = new SetupManager(SetupManager.CreateInitialState("Source", [profile]));
+
+        var copy = manager.Duplicate(manager.ActiveSetup.Id).MonitorProfiles.Single();
+        Assert.AreEqual(WallpaperMode.Live, copy.Mode);
+        Assert.AreEqual("neon-heights", copy.LiveWallpaperId);
+        Assert.AreEqual("fallback.jpg", copy.StaticImagePath);
+        Assert.AreEqual(70, copy.LiveWallpaperSettings["neon-heights"]["bassSensitivity"].GetInt32());
+        copy.LiveWallpaperSettings["neon-heights"]["bassSensitivity"] = JsonSerializer.SerializeToElement(20);
+        Assert.AreEqual(70, manager.ActiveSetup.MonitorProfiles.Single().LiveWallpaperSettings["neon-heights"]["bassSensitivity"].GetInt32());
     }
 
     [TestMethod]
@@ -656,6 +696,22 @@ public sealed class SetupTests
 [TestClass]
 public sealed class SetupStateStoreTests
 {
+    [TestMethod]
+    public async Task Background_colors_survive_save_and_reload()
+    {
+        using var area = new SetupStoreArea();
+        var state = SetupManager.CreateInitialState("Colors",
+            [new() { MonitorId = "first", BackgroundColor = "#123456" },
+             new() { MonitorId = "second", BackgroundColor = "#ABCDEF" }]);
+
+        await area.Store.SaveAsync(state);
+        var loaded = await area.Store.LoadOrCreateAsync();
+
+        Assert.IsTrue(loaded.CanSave);
+        CollectionAssert.AreEqual(new[] { "#123456", "#ABCDEF" },
+            loaded.State.Setups.Single().MonitorProfiles.Select(profile => profile.BackgroundColor).ToArray());
+    }
+
     [TestMethod]
     public async Task Schema_two_state_with_zero_profile_setup_remains_compatible()
     {

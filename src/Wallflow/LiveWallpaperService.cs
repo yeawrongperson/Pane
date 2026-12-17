@@ -1,0 +1,530 @@
+using System.Drawing;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using Microsoft.UI.Dispatching;
+using Microsoft.Web.WebView2.Core;
+using Wallflow.Core;
+using Forms = System.Windows.Forms;
+
+namespace Wallflow;
+
+internal sealed class LiveWallpaperService
+{
+    private readonly LiveWallpaperCatalog _catalog;
+    private readonly string _browserData;
+    private readonly DispatcherQueueTimer _timer;
+    private readonly Dictionary<string, Assignment> _playing = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, CancellationTokenSource> _pending = new(StringComparer.OrdinalIgnoreCase);
+    private Task<CoreWebView2Environment>? _environment;
+    private LoopbackAudio? _audio;
+    private long _nextDesktopCheck;
+    private string? _outputId;
+    private bool _desktopForeground;
+
+    public LiveWallpaperService(LiveWallpaperCatalog catalog, string settingsDirectory, DispatcherQueue dispatcher, string? outputId)
+    {
+        _catalog = catalog;
+        _browserData = Path.Combine(settingsDirectory, "LiveWallpaperWebView2");
+        _outputId = outputId;
+        _timer = dispatcher.CreateTimer();
+        _timer.Interval = TimeSpan.FromMilliseconds(40);
+        _timer.Tick += (_, _) => Tick();
+    }
+
+    public async Task PlayAsync(MonitorInfo monitor, LiveWallpaperPreset preset, IReadOnlyDictionary<string, JsonElement>? values, CancellationToken token = default)
+    {
+        CancelPending(monitor.Id);
+        using var pending = CancellationTokenSource.CreateLinkedTokenSource(token);
+        _pending[monitor.Id] = pending;
+        var assignment = new Assignment(monitor, preset, values is null ? [] : new(values));
+        try
+        {
+            var bounds = FindDisplay(monitor.DeviceName) ?? throw new InvalidOperationException("This display is disconnected.");
+            await OpenAsync(assignment, bounds, pending.Token);
+            pending.Token.ThrowIfCancellationRequested();
+            if (_playing.Remove(monitor.Id, out var old)) old.Dispose();
+            _playing.Add(monitor.Id, assignment);
+            _nextDesktopCheck = 0;
+            _timer.Start();
+        }
+        catch
+        {
+            assignment.Dispose();
+            throw;
+        }
+        finally
+        {
+            if (_pending.TryGetValue(monitor.Id, out var current) && current == pending) _pending.Remove(monitor.Id);
+        }
+    }
+
+    public async Task UpdateOptionsAsync(string monitorId, LiveWallpaperPreset preset, IReadOnlyDictionary<string, JsonElement> options,
+        IReadOnlyDictionary<string, JsonElement> effectiveValues)
+    {
+        if (!_playing.TryGetValue(monitorId, out var assignment) || assignment.Preset != preset) return;
+        assignment.Values = new(effectiveValues);
+        if (assignment.View is not null) await assignment.View.SendOptionsAsync(options);
+        _nextDesktopCheck = 0;
+    }
+
+    public Task SendCommandAsync(string monitorId, LiveWallpaperPreset preset, string key, JsonElement value)
+        => _playing.TryGetValue(monitorId, out var assignment) && assignment.Preset == preset && assignment.View is { } view
+            ? view.SendOptionsAsync(new Dictionary<string, JsonElement> { [key] = value })
+            : Task.CompletedTask;
+
+    public void SetAudioOutput(string? outputId)
+    {
+        if (_outputId == outputId) return;
+        _outputId = outputId;
+        StopCapture();
+        _nextDesktopCheck = 0;
+    }
+
+    public void Stop(string monitorId)
+    {
+        CancelPending(monitorId);
+        if (_playing.Remove(monitorId, out var assignment)) assignment.Dispose();
+        if (_playing.Count > 0) return;
+        _timer.Stop();
+        StopCapture();
+    }
+
+    public void StopAll()
+    {
+        foreach (var pending in _pending.Values) pending.Cancel();
+        _pending.Clear();
+        foreach (var assignment in _playing.Values) assignment.Dispose();
+        _playing.Clear();
+        _timer.Stop();
+        StopCapture();
+    }
+
+    private void CancelPending(string monitorId)
+    {
+        if (_pending.Remove(monitorId, out var pending)) pending.Cancel();
+    }
+
+    public bool IsPlaying(string monitorId) => _playing.ContainsKey(monitorId) || _pending.ContainsKey(monitorId);
+
+    public async Task CheckReadinessAsync()
+    {
+        PaneDiagnostics.Record("Checking live wallpaper support.");
+        await EnvironmentAsync().WaitAsync(TimeSpan.FromSeconds(15));
+        var layer = DesktopWallpaperWindow.FindLayer();
+        PaneDiagnostics.Record(layer.Raised ? "Windows raised desktop layer is ready." : "Windows desktop wallpaper layer is ready.");
+    }
+
+    private async Task<CoreWebView2Environment> EnvironmentAsync()
+    {
+        // Reuse one browser process and cache for all displays.
+        var task = _environment ??= CreateEnvironmentAsync();
+        try { return await task; }
+        catch
+        {
+            if (_environment == task) _environment = null;
+            throw;
+        }
+    }
+
+    private async Task<CoreWebView2Environment> CreateEnvironmentAsync()
+    {
+        try
+        {
+            Directory.CreateDirectory(_browserData);
+            var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: _browserData);
+            PaneDiagnostics.Record($"WebView2 environment ready ({environment.BrowserVersionString}).");
+            return environment;
+        }
+        catch (WebView2RuntimeNotFoundException exception)
+        {
+            PaneDiagnostics.Failure("Finding WebView2", exception);
+            throw new InvalidOperationException("Live wallpapers need the Microsoft Edge WebView2 Runtime. Run Pane Setup.exe from the same folder as Pane.", exception);
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            PaneDiagnostics.Failure("Creating the WebView2 data folder", exception);
+            throw new InvalidOperationException("Pane couldn't write to its local live wallpaper browser folder.", exception);
+        }
+        catch (Exception exception) when (exception is COMException or DllNotFoundException or FileNotFoundException)
+        {
+            PaneDiagnostics.Failure("Starting the WebView2 environment", exception);
+            throw new InvalidOperationException($"The live wallpaper browser couldn't start (0x{exception.HResult:X8}). {exception.Message}", exception);
+        }
+    }
+
+    private async Task OpenAsync(Assignment assignment, Rectangle bounds, CancellationToken token)
+    {
+        var environment = await EnvironmentAsync().WaitAsync(TimeSpan.FromSeconds(15), token);
+        token.ThrowIfCancellationRequested();
+        var path = _catalog.PathFor(assignment.Preset);
+        DesktopWallpaperWindow window;
+        try { window = new DesktopWallpaperWindow(DesktopWallpaperWindow.FindLayer()); }
+        catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            PaneDiagnostics.Failure("Preparing the Explorer wallpaper layer", exception);
+            throw;
+        }
+        var view = new WallpaperView(window);
+        try
+        {
+            PaneDiagnostics.Record($"Starting {assignment.Preset.Source} wallpaper at {bounds.Width} × {bounds.Height}.");
+            await view.OpenAsync(environment, assignment.Preset, path, bounds, assignment.Values, token);
+            PaneDiagnostics.Record("Wallpaper renderer is ready and attached to the desktop.");
+            assignment.View = view;
+            if (assignment.Preset.ThumbnailFile == LiveWallpaperImports.PreviewFile &&
+                !File.Exists(_catalog.PathFor(assignment.Preset, LiveWallpaperImports.PreviewFile)))
+                _ = CaptureImportedPreviewAsync(assignment, view);
+        }
+        catch (Exception exception)
+        {
+            if (exception is not OperationCanceledException) PaneDiagnostics.Failure("Opening the wallpaper renderer", exception);
+            view.Dispose();
+            throw;
+        }
+    }
+
+    private async Task CaptureImportedPreviewAsync(Assignment assignment, WallpaperView view)
+    {
+        try
+        {
+            var token = assignment.Lifetime.Token;
+            await Task.Delay(500, token);
+            using var image = new MemoryStream();
+            if (!await view.TryCapturePreviewAsync(image) || image.Length == 0 || token.IsCancellationRequested) return;
+            image.Position = 0;
+            await _catalog.Imports.SavePreviewAsync(assignment.Preset, image);
+        }
+        catch (Exception exception) when (exception is OperationCanceledException or COMException or InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            // Playback can continue when a page or video doesn't have a capturable preview.
+        }
+    }
+
+    private void Tick()
+    {
+        var now = Environment.TickCount64;
+        if (now >= _nextDesktopCheck)
+        {
+            _nextDesktopCheck = now + 500;
+            UpdateDesktop(now);
+        }
+        var spectrum = _audio?.Spectrum;
+        var cursor = _desktopForeground ? Forms.Cursor.Position : (Point?)null;
+        foreach (var assignment in _playing.Values)
+            assignment.View?.SendFrame(assignment.UsesAudio ? spectrum : null,
+                assignment.Preset.Source is LiveWallpaperSource.BuiltIn or LiveWallpaperSource.Html ? cursor : null);
+    }
+
+    private void UpdateDesktop(long now)
+    {
+        var foreground = DesktopWallpaperWindow.GetForegroundWindow();
+        _desktopForeground = DesktopWallpaperWindow.IsDesktopForeground(foreground);
+        var foregroundBounds = DesktopWallpaperWindow.FullScreenCandidate(foreground);
+        var needsAudio = false;
+        foreach (var assignment in _playing.Values)
+        {
+            var bounds = FindDisplay(assignment.Monitor.DeviceName);
+            if (bounds is null)
+            {
+                assignment.CloseView();
+                continue;
+            }
+            if (assignment.View is { IsAttached: false }) assignment.CloseView();
+            if (assignment.View is null)
+            {
+                if (now >= assignment.NextRetry && !assignment.Reopening)
+                    _ = RestoreAsync(assignment, bounds.Value);
+                continue;
+            }
+
+            var paused = foregroundBounds is { } cover && cover.Contains(bounds.Value);
+            try
+            {
+                assignment.View.Place(bounds.Value);
+                assignment.View.SetPaused(paused);
+                needsAudio |= !paused && assignment.UsesAudio;
+            }
+            catch (Exception exception) when (exception is COMException or System.ComponentModel.Win32Exception)
+            {
+                assignment.CloseView();
+                assignment.NextRetry = now + 2000;
+            }
+        }
+        if (needsAudio) _audio ??= new LoopbackAudio(_outputId);
+        else StopCapture();
+    }
+
+    private async Task RestoreAsync(Assignment assignment, Rectangle bounds)
+    {
+        assignment.Reopening = true;
+        try { await OpenAsync(assignment, bounds, assignment.Lifetime.Token); }
+        catch (Exception exception) when (exception is COMException or System.ComponentModel.Win32Exception or
+            InvalidOperationException or IOException or UnauthorizedAccessException or OperationCanceledException or TimeoutException)
+        {
+            assignment.NextRetry = Environment.TickCount64 + 4000;
+        }
+        finally { assignment.Reopening = false; }
+    }
+
+    private void StopCapture()
+    {
+        _audio?.Stop();
+        _audio = null;
+    }
+
+    private static Rectangle? FindDisplay(string deviceName)
+        => Forms.Screen.AllScreens.FirstOrDefault(screen => string.Equals(screen.DeviceName, deviceName, StringComparison.OrdinalIgnoreCase))?.Bounds;
+
+    private sealed class Assignment(MonitorInfo monitor, LiveWallpaperPreset preset, Dictionary<string, JsonElement> values) : IDisposable
+    {
+        public MonitorInfo Monitor { get; } = monitor;
+        public LiveWallpaperPreset Preset { get; } = preset;
+        public Dictionary<string, JsonElement> Values { get; set; } = values;
+        public CancellationTokenSource Lifetime { get; } = new();
+        public WallpaperView? View { get; set; }
+        public bool Reopening { get; set; }
+        public long NextRetry { get; set; }
+        public bool UsesAudio => Preset.AudioEnabled &&
+            (!Values.TryGetValue("audioMode", out var mode) || mode.ValueKind != JsonValueKind.Number || !mode.TryGetInt32(out var number) || number != 0) &&
+            (!Values.TryGetValue("audioReact", out var enabled) || enabled.ValueKind != JsonValueKind.False);
+
+        public void CloseView()
+        {
+            View?.Dispose();
+            View = null;
+        }
+
+        public void Dispose()
+        {
+            Lifetime.Cancel();
+            Lifetime.Dispose();
+            CloseView();
+        }
+    }
+
+    private sealed class WallpaperView(DesktopWallpaperWindow window) : IDisposable
+    {
+        private CoreWebView2Controller? _controller;
+        private CoreWebView2? _web;
+        private Rectangle _bounds;
+        private string? _lastSpectrum;
+        private Point? _lastCursor;
+        private bool _sending;
+        private bool _paused;
+        private bool _failed;
+        private LiveWallpaperSource _source;
+
+        public bool IsAttached => !_failed && window.IsAttached;
+
+        public async Task<bool> TryCapturePreviewAsync(Stream target)
+        {
+            if (_web is null || _failed || _paused) return false;
+            await _web.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Jpeg, target);
+            return true;
+        }
+
+        public async Task OpenAsync(CoreWebView2Environment environment, LiveWallpaperPreset preset, string path, Rectangle bounds,
+            IReadOnlyDictionary<string, JsonElement> options, CancellationToken token)
+        {
+            // Keep the renderer visible during navigation and position it offscreen until the scene is ready.
+            var stagingBounds = new Rectangle(Forms.SystemInformation.VirtualScreen.Left - bounds.Width - 16,
+                bounds.Top, bounds.Width, bounds.Height);
+            window.Place(stagingBounds);
+            window.Show();
+            _source = preset.Source;
+            if (preset.IsWebsite)
+            {
+                var profile = environment.CreateCoreWebView2ControllerOptions();
+                profile.ProfileName = "PaneOnlineWallpapers";
+                profile.IsInPrivateModeEnabled = true;
+                _controller = await environment.CreateCoreWebView2ControllerAsync(window.Handle, profile);
+            }
+            else _controller = await environment.CreateCoreWebView2ControllerAsync(window.Handle);
+            token.ThrowIfCancellationRequested();
+            _controller.IsVisible = true;
+            _controller.AllowExternalDrop = false;
+            Place(stagingBounds);
+
+            var web = _web = _controller.CoreWebView2;
+            var loaded = new TaskCompletionSource<CoreWebView2NavigationCompletedEventArgs>(TaskCreationOptions.RunContinuationsAsynchronously);
+            web.IsMuted = true;
+            web.Settings.AreHostObjectsAllowed = false;
+            web.Settings.IsWebMessageEnabled = false;
+            web.Settings.AreDevToolsEnabled = false;
+            web.Settings.AreDefaultContextMenusEnabled = false;
+            web.Settings.AreDefaultScriptDialogsEnabled = false;
+            web.Settings.AreBrowserAcceleratorKeysEnabled = false;
+            web.NewWindowRequested += (_, args) => args.Handled = true;
+            web.DownloadStarting += (_, args) => args.Cancel = true;
+            web.PermissionRequested += (_, args) => args.State = CoreWebView2PermissionState.Deny;
+            web.LaunchingExternalUriScheme += (_, args) => args.Cancel = true;
+            if (preset.IsWebsite)
+            {
+                web.NavigationStarting += (sender, args) => args.Cancel = !LiveWallpaperImports.TryParseLink(args.Uri, out _);
+                web.FrameNavigationStarting += (sender, args) => args.Cancel = args.Uri != "about:blank" &&
+                    !LiveWallpaperImports.TryParseLink(args.Uri, out _);
+            }
+            else
+            {
+                web.NavigationStarting += (_, args) => args.Cancel = args.Uri != preset.Url;
+                web.FrameNavigationStarting += (_, args) => args.Cancel = true;
+                web.SetVirtualHostNameToFolderMapping(preset.Host, path, CoreWebView2HostResourceAccessKind.Deny);
+                if (preset.Source == LiveWallpaperSource.Html)
+                {
+                    web.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
+                    web.WebResourceRequested += (_, args) =>
+                    {
+                        if (Uri.TryCreate(args.Request.Uri, UriKind.Absolute, out var uri) &&
+                            (uri.Scheme is "blob" or "data" || uri.Scheme == "https" && uri.Host == preset.Host)) return;
+                        args.Response = environment.CreateWebResourceResponse(null, 403, "External resource blocked", "");
+                    };
+                }
+            }
+            web.ProcessFailed += (_, args) =>
+            {
+                if (args.ProcessFailedKind is not (CoreWebView2ProcessFailedKind.BrowserProcessExited or CoreWebView2ProcessFailedKind.RenderProcessExited))
+                    return;
+                PaneDiagnostics.Record($"WebView2 process exited ({args.ProcessFailedKind}, {args.Reason}, 0x{args.ExitCode:X8}).");
+                _failed = true;
+                loaded.TrySetException(new InvalidOperationException($"The live wallpaper renderer stopped while loading {preset.Title} ({args.ProcessFailedKind})."));
+            };
+            EventHandler<CoreWebView2NavigationCompletedEventArgs> onLoaded = (_, args) => loaded.TrySetResult(args);
+            web.NavigationCompleted += onLoaded;
+            try
+            {
+                web.Navigate(preset.Url);
+                var navigation = await loaded.Task.WaitAsync(TimeSpan.FromSeconds(15), token);
+                if (!navigation.IsSuccess)
+                {
+                    PaneDiagnostics.Record($"Wallpaper page navigation failed ({navigation.WebErrorStatus}).");
+                    throw new InvalidOperationException($"Pane couldn't load {preset.Title} ({navigation.WebErrorStatus}).");
+                }
+                if (preset.Source == LiveWallpaperSource.BuiltIn &&
+                    await web.ExecuteScriptAsync("typeof livelyWallpaperPlaybackChanged === 'function' && !document.querySelector('#error:not([hidden])')") != "true")
+                    throw new InvalidOperationException($"{preset.Title} couldn't start its animation. This scene needs a working WebGL renderer.");
+                if (preset.Source == LiveWallpaperSource.Media)
+                    await WaitForMediaAsync(web, token);
+                await SendOptionsAsync(options);
+                token.ThrowIfCancellationRequested();
+                Place(bounds);
+            }
+            catch (TimeoutException exception)
+            {
+                throw new InvalidOperationException($"The live wallpaper browser took too long to load {preset.Title}.", exception);
+            }
+            finally { web.NavigationCompleted -= onLoaded; }
+        }
+
+        public void Place(Rectangle bounds)
+        {
+            if (_controller is null || _bounds == bounds) return;
+            window.Place(bounds);
+            _controller.Bounds = new Rectangle(0, 0, bounds.Width, bounds.Height);
+            _controller.NotifyParentWindowPositionChanged();
+            _bounds = bounds;
+        }
+
+        public void SetPaused(bool paused)
+        {
+            if (_paused == paused || _web is null || _controller is null) return;
+            _paused = paused;
+            _ = UpdatePlaybackAsync(_web, _controller, paused);
+        }
+
+        private async Task UpdatePlaybackAsync(CoreWebView2 web, CoreWebView2Controller controller, bool paused)
+        {
+            try
+            {
+                if (!paused && _source != LiveWallpaperSource.BuiltIn)
+                {
+                    web.Resume();
+                    controller.IsVisible = true;
+                }
+                if (_source is LiveWallpaperSource.BuiltIn or LiveWallpaperSource.Html)
+                    await ExecuteAsync($"window.livelyWallpaperPlaybackChanged?.({{IsPaused:{(paused ? "true" : "false")}}})");
+                else
+                    await ExecuteAsync(paused ? "document.querySelectorAll('video,audio').forEach(media => media.pause());"
+                        : "document.querySelectorAll('video').forEach(media => media.play().catch(() => {}));");
+
+                if (!paused || !_paused || _web != web || _source == LiveWallpaperSource.BuiltIn) return;
+                controller.IsVisible = false;
+                await web.TrySuspendAsync();
+                if (!_paused && _web == web) web.Resume();
+            }
+            catch (Exception exception) when (exception is COMException or InvalidOperationException)
+            {
+                // A page can be disposed while a pause request is still running.
+            }
+        }
+
+        private static async Task WaitForMediaAsync(CoreWebView2 web, CancellationToken token)
+        {
+            const string script = """
+                (() => {
+                  const video = document.querySelector('video');
+                  if (video) return video.error ? -1 : (video.readyState >= 2 ? 1 : 0);
+                  const image = document.querySelector('img');
+                  return image?.complete ? (image.naturalWidth > 0 ? 1 : -1) : 0;
+                })()
+                """;
+            for (var attempt = 0; attempt < 40; attempt++)
+            {
+                token.ThrowIfCancellationRequested();
+                var status = await web.ExecuteScriptAsync(script);
+                if (status == "1") return;
+                if (status == "-1") break;
+                await Task.Delay(200, token);
+            }
+            throw new InvalidOperationException("Pane couldn't play this media. Check that the link is direct and that the format is playable in WebView2.");
+        }
+
+        public Task SendOptionsAsync(IReadOnlyDictionary<string, JsonElement> options)
+            => options.Count == 0 ? Task.CompletedTask : ExecuteAsync(
+                "for (const [name, value] of Object.entries(" + JsonSerializer.Serialize(options) + ")) window.livelyPropertyListener?.(name, value);");
+
+        public void SendFrame(string? audio, Point? cursor)
+        {
+            if (_paused || _sending || _web is null || _controller is null) return;
+            var script = "";
+            if (audio is not null && !ReferenceEquals(audio, _lastSpectrum))
+                script = "window.livelyAudioListener?.(" + audio + ");";
+            _lastSpectrum = audio;
+            if (cursor is { } point && _bounds.Contains(point) && _lastCursor != point)
+            {
+                var scale = _controller.RasterizationScale;
+                var x = (int)((point.X - _bounds.X) / scale);
+                var y = (int)((point.Y - _bounds.Y) / scale);
+                script += $"document.querySelector('canvas')?.dispatchEvent(new MouseEvent('mousemove',{{clientX:{x},clientY:{y},bubbles:true}}));";
+                script += $"window.dispatchEvent(new PointerEvent('pointermove',{{clientX:{x},clientY:{y}}}));";
+            }
+            _lastCursor = cursor;
+            if (script.Length > 0) _ = ExecuteFrameAsync(script);
+        }
+
+        private async Task ExecuteFrameAsync(string script)
+        {
+            _sending = true;
+            try { await ExecuteAsync(script); }
+            finally { _sending = false; }
+        }
+
+        private async Task ExecuteAsync(string script)
+        {
+            if (_web is null) return;
+            try { await _web.ExecuteScriptAsync(script); }
+            catch (Exception exception) when (exception is COMException or ObjectDisposedException) { _failed = true; }
+        }
+
+        public void Dispose()
+        {
+            _web = null;
+            try { _controller?.Close(); }
+            catch (COMException) { }
+            finally
+            {
+                _controller = null;
+                window.Dispose();
+            }
+        }
+    }
+}

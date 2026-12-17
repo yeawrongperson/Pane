@@ -1,0 +1,16 @@
+Pane will be installed for your Windows account and listed in Windows Apps.
+A Start menu shortcut is included. A desktop shortcut is optional.
+
+An internet connection is required during setup to prepare or update the
+Microsoft Visual C++ x64 and WebView2 runtimes. Microsoft may request
+administrator permission for its Visual C++ runtime installer.
+
+Pane includes .NET and the Windows App SDK. No development SDKs, extra
+codecs, other wallpaper applications, or x86 runtimes are installed.
+
+The installed application and portable ZIP use the same saved Pane settings.
+Updates preserve those settings. Uninstall keeps them by default, with an
+option to remove all saved Pane data. Shared Microsoft runtimes are kept.
+
+If you prefer using Pane without installation, choose the portable ZIP
+instead. You do not need to install both versions.

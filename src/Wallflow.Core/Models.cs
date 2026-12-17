@@ -1,6 +1,8 @@
+using System.Text.Json;
+
 namespace Wallflow.Core;
 
-public enum WallpaperMode { Static, Slideshow }
+public enum WallpaperMode { Static, Slideshow, Live }
 public enum WallpaperFit { Fill, Fit, Stretch, Center, Span }
 public enum TransitionKind { None, SoftFade, Crossfade, BlurDissolve, SlideLeft, SlideRight, SlideUp, ZoomFade }
 
@@ -34,10 +36,13 @@ public sealed class MonitorWallpaperProfile
     public WallpaperMode Mode { get; set; } = WallpaperMode.Static;
     public string? StaticImagePath { get; set; }
     public string? SlideshowFolderPath { get; set; }
+    public string? LiveWallpaperId { get; set; }
+    public Dictionary<string, Dictionary<string, JsonElement>> LiveWallpaperSettings { get; set; } = [];
     public TimeSpan SlideshowInterval { get; set; } = SlideshowPolicy.DefaultInterval;
     public bool ShuffleEnabled { get; set; } = true;
     public bool LoopEnabled { get; set; } = true;
     public WallpaperFit FitMode { get; set; } = WallpaperFit.Fill;
+    public string BackgroundColor { get; set; } = WallpaperBackgroundColor.Default;
     public TransitionKind Transition { get; set; } = TransitionKind.SoftFade;
     public int TransitionDurationMs { get; set; } = 700;
     public int CurrentSlideshowIndex { get; set; }
