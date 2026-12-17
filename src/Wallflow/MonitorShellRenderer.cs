@@ -17,8 +17,11 @@ internal sealed record MonitorShellRequest(
     MonitorVisualDescriptor Descriptor,
     double Width,
     double Height,
+    int MonitorWidth,
+    int MonitorHeight,
     string? WallpaperPath,
     WallpaperFit FitMode,
+    string? BackgroundColor,
     bool IsSelected,
     bool IsConnected,
     MonitorShellRenderMode Mode,
@@ -30,6 +33,8 @@ internal static class MonitorShellRenderer
     private static readonly Color Bezel = ColorHelper.FromArgb(255, 25, 27, 33);
     private static readonly Color BezelEdge = ColorHelper.FromArgb(255, 58, 61, 70);
     private static readonly Color Stand = ColorHelper.FromArgb(255, 47, 50, 58);
+    private static readonly object SelectionFrameTag = new();
+    private static readonly object BackgroundSurfaceTag = new();
 
     public static FrameworkElement Create(MonitorShellRequest request)
     {
@@ -71,20 +76,59 @@ internal static class MonitorShellRenderer
 
     public static double FullChromeHeight(double screenHeight) => Math.Clamp(screenHeight * .20, 5, 18);
 
+    public static Color GetBackgroundColor(string? value)
+    {
+        var rgb = WallpaperBackgroundColor.Parse(value);
+        return ColorHelper.FromArgb(255, rgb.R, rgb.G, rgb.B);
+    }
+
+    public static SolidColorBrush CreateBackgroundBrush(string? value) => new(GetBackgroundColor(value));
+
+    public static void SetBackground(FrameworkElement element, string? value)
+    {
+        if (ReferenceEquals(element.Tag, BackgroundSurfaceTag))
+        {
+            if (element is Grid surface) surface.Background = CreateBackgroundBrush(value);
+            else if (element is Microsoft.UI.Xaml.Shapes.Path matte) matte.Fill = CreateBackgroundBrush(value);
+            return;
+        }
+        if (element is Panel panel)
+            foreach (var child in panel.Children.OfType<FrameworkElement>()) SetBackground(child, value);
+        else if (element is Border { Child: FrameworkElement borderChild }) SetBackground(borderChild, value);
+        else if (element is Viewbox { Child: FrameworkElement viewboxChild }) SetBackground(viewboxChild, value);
+    }
+
+    public static void SetSelected(FrameworkElement element, bool selected)
+    {
+        if (ReferenceEquals(element.Tag, SelectionFrameTag))
+        {
+            // Selection changes the outline only; keep the decoded image and its bounds.
+            if (element is Border frame)
+                frame.BorderBrush = new SolidColorBrush(selected ? ColorHelper.FromArgb(210, 124, 140, 255) : BezelEdge);
+            else if (element is Microsoft.UI.Xaml.Shapes.Path curve)
+                curve.Stroke = new SolidColorBrush(selected ? ColorHelper.FromArgb(220, 124, 140, 255) : BezelEdge);
+            return;
+        }
+        if (element is Panel panel)
+            foreach (var child in panel.Children.OfType<FrameworkElement>()) SetSelected(child, selected);
+    }
+
     private static FrameworkElement CreateFlatPanel(MonitorShellRequest request, double width, double height, double outerRadius, double bezel)
     {
         bezel = Math.Min(bezel, Math.Min(width, height) * .12);
         var selected = request.IsSelected;
         var frame = new Border
         {
+            Tag = SelectionFrameTag,
             Width = width, Height = height, Padding = new Thickness(bezel),
             CornerRadius = new CornerRadius(Math.Min(outerRadius, height / 4)),
             Background = new SolidColorBrush(Bezel),
             BorderBrush = new SolidColorBrush(selected ? ColorHelper.FromArgb(210, 124, 140, 255) : BezelEdge),
-            BorderThickness = new Thickness(selected ? 1.6 : 1)
+            BorderThickness = new Thickness(1.6)
         };
-        var screenWidth = Math.Max(1, width - bezel * 2);
-        var screenHeight = Math.Max(1, height - bezel * 2);
+        // The screen must fit inside both the bezel padding and the frame border.
+        var screenWidth = Math.Max(1, width - bezel * 2 - frame.BorderThickness.Left - frame.BorderThickness.Right);
+        var screenHeight = Math.Max(1, height - bezel * 2 - frame.BorderThickness.Top - frame.BorderThickness.Bottom);
         frame.Child = CreateScreen(request, screenWidth, screenHeight,
             new RectangleGeometry { Rect = new Rect(0, 0, screenWidth, screenHeight) });
         return frame;
@@ -96,10 +140,11 @@ internal static class MonitorShellRenderer
         var outerGeometry = CurvedGeometry(width, height, depth);
         var border = new Microsoft.UI.Xaml.Shapes.Path
         {
+            Tag = SelectionFrameTag,
             Data = outerGeometry,
             Fill = new SolidColorBrush(Bezel),
             Stroke = new SolidColorBrush(request.IsSelected ? ColorHelper.FromArgb(220, 124, 140, 255) : BezelEdge),
-            StrokeThickness = request.IsSelected ? 1.6 : 1
+            StrokeThickness = 1.6
         };
         var inset = Math.Min(3, Math.Min(width, height) * .08);
         var screenWidth = Math.Max(1, width - inset * 2);
@@ -128,13 +173,23 @@ internal static class MonitorShellRenderer
         {
             try
             {
-                screen.Children.Add(new Image
+                var (pixelWidth, pixelHeight) = PreviewPixelSize(request, width, height);
+                // Center crops in monitor pixels, not in the thumbnail's tiny bounds.
+                var surface = new Grid
+                {
+                    Tag = BackgroundSurfaceTag,
+                    Width = pixelWidth, Height = pixelHeight,
+                    Background = CreateBackgroundBrush(request.BackgroundColor),
+                    Clip = new RectangleGeometry { Rect = new Rect(0, 0, pixelWidth, pixelHeight) }
+                };
+                surface.Children.Add(new Image
                 {
                     Source = new BitmapImage(new Uri(request.WallpaperPath)),
                     Stretch = PreviewStretch(request.FitMode),
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center
                 });
+                screen.Children.Add(new Viewbox { Width = width, Height = height, Stretch = Stretch.Fill, Child = surface });
             }
             catch { }
         }
@@ -160,8 +215,28 @@ internal static class MonitorShellRenderer
             }
             catch { }
         }
-        return new Microsoft.UI.Xaml.Shapes.Path { Width = width, Height = height, Data = geometry, Fill = fill };
+        var (pixelWidth, pixelHeight) = PreviewPixelSize(request, width, height);
+        // Keep the existing curved outline while applying image fit at monitor resolution.
+        geometry.Transform = new ScaleTransform { ScaleX = pixelWidth / width, ScaleY = pixelHeight / height };
+        var surface = new Grid { Width = pixelWidth, Height = pixelHeight };
+        if (fill is ImageBrush)
+            surface.Children.Add(new Microsoft.UI.Xaml.Shapes.Path
+            {
+                Tag = BackgroundSurfaceTag, Width = pixelWidth, Height = pixelHeight, Data = geometry,
+                Fill = CreateBackgroundBrush(request.BackgroundColor)
+            });
+        surface.Children.Add(new Microsoft.UI.Xaml.Shapes.Path { Width = pixelWidth, Height = pixelHeight, Data = geometry, Fill = fill });
+        return new Viewbox
+        {
+            Width = width, Height = height, Stretch = Stretch.Fill,
+            Child = surface
+        };
     }
+
+    private static (double Width, double Height) PreviewPixelSize(MonitorShellRequest request, double width, double height)
+        => request.MonitorWidth > 0 && request.MonitorHeight > 0
+            ? (request.MonitorWidth, request.MonitorHeight)
+            : (width, height);
 
     private static PathGeometry CurvedGeometry(double width, double height, double depth)
     {

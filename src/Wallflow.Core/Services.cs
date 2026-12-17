@@ -7,7 +7,7 @@ namespace Wallflow.Core;
 public interface IMonitorService { Task<IReadOnlyList<MonitorInfo>> GetMonitorsAsync(CancellationToken token = default); }
 public interface IWallpaperService
 {
-    Task SetWallpaperAsync(string monitorId, string imagePath, WallpaperFit fit, CancellationToken token = default);
+    Task SetWallpaperAsync(string monitorId, string imagePath, WallpaperFit fit, CancellationToken token = default, string? backgroundColor = null);
     Task<string?> GetWallpaperAsync(string monitorId, CancellationToken token = default);
 }
 public interface IWallpaperTransitionService

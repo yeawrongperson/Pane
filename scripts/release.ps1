@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$')]
-    [string]$Version
+    [string]$Version,
+    [string]$InnoCompiler
 )
 
 $ErrorActionPreference = 'Stop'
@@ -51,7 +52,7 @@ function Wait-FileReadable([string]$Path, [int]$TimeoutSeconds = 15) {
 }
 
 function Invoke-PaneSmokeTest([string]$ExecutablePath, [string]$WorkingDirectory, [int]$TimeoutSeconds = 30) {
-    $process = Start-Process -FilePath $ExecutablePath -ArgumentList '--smoke-test' -WorkingDirectory $WorkingDirectory -PassThru
+    $process = Start-Process -FilePath $ExecutablePath -ArgumentList '--smoke-test' -WorkingDirectory $WorkingDirectory -WindowStyle Hidden -PassThru
     try {
         if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
             Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
@@ -211,10 +212,22 @@ try {
     if (-not (Test-Path -LiteralPath $publishedExe)) { throw "Publish did not produce Pane.exe at $publishedExe" }
     if ((Get-Item -LiteralPath $publishedExe).Length -le 0) { throw 'Published Pane.exe is empty.' }
 
+    $setupCompiler = Join-Path (Split-Path $msbuild) 'Roslyn\csc.exe'
+    $framework48 = Join-Path ${env:ProgramFiles(x86)} 'Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8'
+    $setupPath = Join-Path $publishDirectory 'Pane Setup.exe'
+    $setupReferences = @('mscorlib.dll', 'System.dll', 'System.Core.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll') |
+        ForEach-Object { "/reference:$(Join-Path $framework48 $_)" }
+    Invoke-Native $setupCompiler (@('/nologo', '/noconfig', '/nostdlib+', '/langversion:latest', '/target:winexe',
+        '/platform:x64', '/optimize+', '/deterministic+', "/out:$setupPath", "/win32icon:$(Join-Path $repoRoot 'src\Wallflow\Assets\Pane.ico')") +
+        $setupReferences + @((Join-Path $repoRoot 'scripts\PaneSetup.cs'), (Join-Path $repoRoot 'src\Wallflow\PanePrerequisites.cs'),
+            (Join-Path $repoRoot 'src\Wallflow\PaneRuntimePolicy.cs'), (Join-Path $repoRoot 'scripts\PaneRemoval.cs')))
+
     $publishItems = Get-ChildItem -LiteralPath $publishDirectory -Force | Where-Object { $_.Extension -notin '.pdb','.xml' }
     foreach ($publishItem in $publishItems) {
         Copy-Item -LiteralPath $publishItem.FullName -Destination $releaseDirectory -Recurse -Force
     }
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'LICENSE') -Destination (Join-Path $releaseDirectory 'LICENSE.txt')
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'PanePortableInfo.txt') -Destination (Join-Path $releaseDirectory 'README.txt')
     Get-ChildItem -LiteralPath $releaseDirectory -Recurse -File |
         Where-Object { $_.Extension -in '.pdb','.xml' } |
         Remove-Item -Force
@@ -249,6 +262,7 @@ Preview release of Pane.
 ## Included
 - Per-monitor static wallpapers
 - Independent per-monitor slideshows
+- Per-monitor live wallpapers with audio and scene controls
 - Adaptive Setups
 - Monitor aliases
 - Retention of disconnected-monitor configuration
@@ -258,10 +272,18 @@ Preview release of Pane.
 
 ## Requirements
 - Windows 10 or Windows 11 on an x64 PC
+- Microsoft Edge WebView2 Runtime for live wallpapers
+- Run Pane Setup.exe with an internet connection to install or update the required Microsoft runtimes.
+- .NET and the Windows App SDK are included with Pane; no separate SDK installation is needed.
 
 ## Notes
 This is an unsigned preview. Windows SmartScreen may show an Unknown Publisher warning.
 "@ | Set-Content -LiteralPath $releaseNotesPath -Encoding utf8
+
+    $curatedNotes = Join-Path $repoRoot "docs\releases\$Version.md"
+    if (Test-Path -LiteralPath $curatedNotes) {
+        Copy-Item -LiteralPath $curatedNotes -Destination $releaseNotesPath -Force
+    }
 
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $archiveCreated = $false
@@ -289,6 +311,7 @@ This is an unsigned preview. Windows SmartScreen may show an Unknown Publisher w
     try {
         $entryNames = @($archive.Entries | ForEach-Object FullName)
         if ($entryNames -notcontains 'Pane.exe') { throw 'ZIP does not contain Pane.exe at its root.' }
+        if ($entryNames -notcontains 'Pane Setup.exe') { throw 'ZIP does not contain Pane Setup.exe at its root.' }
         if ($entryNames | Where-Object { $_ -match '(^|/)(src|tests|obj|\.git)(/|$)' -or $_ -match '\.(cs|csproj|sln|slnx|pdb)$' }) {
             throw 'ZIP contains a source, test, build, or symbol file.'
         }
@@ -301,6 +324,9 @@ This is an unsigned preview. Windows SmartScreen may show an Unknown Publisher w
     $exeSize = (Get-Item -LiteralPath $releaseExe).Length
     $zipSize = (Get-Item -LiteralPath $zipPath).Length
 
+    $installerResult = & (Join-Path $PSScriptRoot 'build-installer.ps1') -SourceDirectory $releaseDirectory `
+        -OutputDirectory $releaseRoot -Version $Version -CompilerPath $InnoCompiler
+
     Write-Host "`nShipping files:" -ForegroundColor Cyan
     foreach ($file in $shippingFiles) { Write-Host $file.FullName.Substring($releaseDirectory.Length + 1) }
     Write-Host "`n========================================" -ForegroundColor Green
@@ -311,6 +337,7 @@ This is an unsigned preview. Windows SmartScreen may show an Unknown Publisher w
     Write-Host 'Configuration: Release'
     Write-Host "Release folder: $releaseDirectory"
     Write-Host "ZIP: $zipPath"
+    Write-Host "Installer: $($installerResult.Installer)"
     Write-Host "Checksum: $checksumPath"
     Write-Host "SHA-256: $hash"
     Write-Host "Pane.exe: $(Format-Size $exeSize)"
@@ -321,6 +348,7 @@ This is an unsigned preview. Windows SmartScreen may show an Unknown Publisher w
     Write-Host 'PUBLISH: PASS'
     Write-Host 'SMOKE TEST: PASS'
     Write-Host 'PACKAGE: PASS'
+    Write-Host 'INSTALLER BUILD: PASS (installation and removal require manual verification)'
     Write-Host '========================================' -ForegroundColor Green
 }
 catch {

@@ -1,0 +1,274 @@
+{
+  "motionSection": {
+    "type": "label",
+    "value": "Motion"
+  },
+  "autoPath": {
+    "type": "dropdown",
+    "text": "Auto light path",
+    "value": 1,
+    "items": [
+      "Off",
+      "Slow drift",
+      "Orbit",
+      "Sweep"
+    ],
+    "help": "Selects how the main light moves when left on its own."
+  },
+  "autoSpeed": {
+    "type": "slider",
+    "text": "Auto speed",
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "value": 30,
+    "help": "Set to zero to hold the current position."
+  },
+  "followMouse": {
+    "type": "checkbox",
+    "text": "Follow mouse",
+    "value": true,
+    "help": "Lets the light follow your pointer when the desktop is in view."
+  },
+  "mousePull": {
+    "type": "slider",
+    "text": "Mouse influence",
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "value": 85,
+    "help": "Auto movement returns after a short time without input."
+  },
+  "meshMotion": {
+    "type": "slider",
+    "text": "Continuous mesh ripple",
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "value": 0,
+    "help": "Adds a slow depth wave across the facets."
+  },
+  "audioSection": {
+    "type": "label",
+    "value": "System audio"
+  },
+  "audioMode": {
+    "type": "dropdown",
+    "text": "Audio effect",
+    "value": 3,
+    "items": [
+      "Off",
+      "Light pulse",
+      "Mesh and light movement",
+      "Pulse and movement"
+    ],
+    "help": "Chooses whether system audio changes the lights, moves the triangular surface, or does both."
+  },
+  "audioBand": {
+    "type": "dropdown",
+    "text": "React to",
+    "value": 0,
+    "items": [
+      "Bass",
+      "Mids",
+      "Treble",
+      "Full spectrum"
+    ],
+    "help": "Chooses which part of the music drives the effect, from bass to treble."
+  },
+  "audioStrength": {
+    "type": "slider",
+    "text": "Audio sensitivity",
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "value": 43,
+    "help": "Increase for quiet playback. This does not change Windows volume."
+  },
+  "audioSmooth": {
+    "type": "slider",
+    "text": "Audio smoothing",
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "value": 45,
+    "help": "Lower values respond faster. Higher values give a slower fade."
+  },
+  "lookSection": {
+    "type": "label",
+    "value": "Lighting and facets"
+  },
+  "palette": {
+    "type": "dropdown",
+    "text": "Color palette",
+    "value": 0,
+    "items": [
+      "Custom 1",
+      "Ice Blue",
+      "Aurora",
+      "Ember",
+      "Ultraviolet",
+      "Graphite",
+      "Vibrant",
+      "Metro",
+      "Underground",
+      "Scary",
+      "Cool",
+      "Vibing",
+      "Lax",
+      "High",
+      "Trippy",
+      "Midnight",
+      "Golden Hour",
+      "Ghost",
+      "Custom 2"
+    ],
+    "help": "Sets the surface and light colors. Select a custom palette to use your own colors."
+  },
+  "colorDrift": {
+    "type": "slider",
+    "text": "Color drift speed",
+    "value": 0,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "help": "Slowly blends the lights into the accent color. Zero holds the palette's starting colors."
+  },
+  "fillMode": {
+    "type": "dropdown",
+    "text": "Second light",
+    "value": 1,
+    "items": [
+      "Off",
+      "Counterlight",
+      "Twin orbit",
+      "Bass sweep"
+    ],
+    "help": "Bass sweep follows your selected audio band when an audio effect is enabled."
+  },
+  "keyStrength": {
+    "type": "slider",
+    "text": "Main light intensity",
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "value": 65
+  },
+  "fillStrength": {
+    "type": "slider",
+    "text": "Fill light intensity",
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "value": 28
+  },
+  "lightSize": {
+    "type": "slider",
+    "text": "Light spread",
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "value": 38,
+    "help": "Lower values make a tighter spotlight."
+  },
+  "meshDensity": {
+    "type": "slider",
+    "text": "Triangle density",
+    "min": 45,
+    "max": 700,
+    "step": 1,
+    "value": 290,
+    "help": "Controls how many triangles form the surface. Higher values create smaller facets."
+  },
+  "meshDepth": {
+    "type": "slider",
+    "text": "Facet depth",
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "value": 37,
+    "help": "Zero gives a flat mesh when audio movement and ripples are off."
+  },
+  "edgeStrength": {
+    "type": "slider",
+    "text": "Triangle outlines",
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "value": 0,
+    "help": "Makes the borders between triangles more visible."
+  },
+  "customOneSection": {
+    "type": "label",
+    "value": "Custom 1 colors"
+  },
+  "baseColor": {
+    "type": "color",
+    "text": "Base color (Custom)",
+    "value": "#080b11"
+  },
+  "keyColor": {
+    "type": "color",
+    "text": "Main light color (Custom)",
+    "value": "#b3c6dd"
+  },
+  "fillColor": {
+    "type": "color",
+    "text": "Fill light color (Custom)",
+    "value": "#405a82"
+  },
+  "accentColor": {
+    "type": "color",
+    "text": "Animated accent (Custom 1)",
+    "value": "#8c63ab"
+  },
+  "customTwoSection": {
+    "type": "label",
+    "value": "Custom 2 colors"
+  },
+  "baseColorTwo": {
+    "type": "color",
+    "text": "Base (Custom 2)",
+    "value": "#100818"
+  },
+  "keyColorTwo": {
+    "type": "color",
+    "text": "Main light (Custom 2)",
+    "value": "#85f1ef"
+  },
+  "fillColorTwo": {
+    "type": "color",
+    "text": "Second light (Custom 2)",
+    "value": "#744fcc"
+  },
+  "accentColorTwo": {
+    "type": "color",
+    "text": "Animated accent (Custom 2)",
+    "value": "#f87b76"
+  },
+  "renderSection": {
+    "type": "label",
+    "value": "Performance"
+  },
+  "frameRate": {
+    "type": "dropdown",
+    "text": "Frame rate cap",
+    "value": 1,
+    "items": [
+      "30 FPS",
+      "60 FPS"
+    ],
+    "help": "Caps how often the wallpaper redraws. Lower caps can reduce GPU use."
+  },
+  "renderScale": {
+    "type": "dropdown",
+    "text": "Render resolution",
+    "value": 0,
+    "items": [
+      "Native",
+      "75%",
+      "50%"
+    ],
+    "help": "Changes the canvas resolution. A lower setting draws fewer pixels and may look softer."
+  }
+}

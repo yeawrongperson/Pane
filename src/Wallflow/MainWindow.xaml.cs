@@ -2,6 +2,7 @@ using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Composition;
+using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -24,11 +25,13 @@ public sealed partial class MainWindow : Window
 {
     private const string TitleBarLogoResourceName = "Pane.Assets.Square44x44Logo.altform-unplated_targetsize-32.png";
     private readonly PaneStartupOptions _startupOptions;
+    private readonly PaneStartupPreferenceStore _startupPreferenceStore;
     private readonly IMonitorService? _monitors;
     private readonly IWallpaperService? _wallpaper;
     private readonly string? _settingsFolder;
     private readonly SetupStateStore? _setupStore;
     private readonly AppWindow _appWindow;
+    private readonly InputNonClientPointerSource _nonClientInputSource;
     private readonly TrayIconService? _trayIcon;
     private System.Drawing.Icon? _windowIcon;
     private readonly Dictionary<string, SlideshowSession> _sessions = [];
@@ -42,6 +45,8 @@ public sealed partial class MainWindow : Window
     private readonly ConditionalWeakTable<Button, ButtonMotionState> _buttonMotionStates = new();
     private bool _canSaveSetupState;
     private bool _updatingEditor;
+    private bool _updatingStartupPreference;
+    private bool _showMonitorNames;
     private bool _initialized;
     private bool _exitRequested;
     private bool _draggingSetupPanel;
@@ -57,9 +62,10 @@ public sealed partial class MainWindow : Window
     private SpriteVisual? _setupPanelShadowVisual;
     private CompositionRoundedRectangleGeometry? _setupPanelShadowGeometry;
 
-    public MainWindow(PaneStartupOptions startupOptions)
+    public MainWindow(PaneStartupOptions startupOptions, PaneStartupPreferenceStore startupPreferenceStore)
     {
         _startupOptions = startupOptions;
+        _startupPreferenceStore = startupPreferenceStore;
         if (startupOptions.UsesPersistentProfileState)
         {
             _monitors = new WindowsMonitorService();
@@ -70,10 +76,18 @@ public sealed partial class MainWindow : Window
                 Path.Combine(_settingsFolder, "setup-name.txt"));
         }
         if (startupOptions.AllowsWallpaperChanges) _wallpaper = new DesktopWallpaperService();
-        InitializeComponent(); LoadEmbeddedTitleBarLogo(); ExtendsContentIntoTitleBar = true; SetTitleBar(AppTitleBar);
+        InitializeComponent();
+        if (startupOptions.AllowsWallpaperChanges) InitializeLiveWallpapers();
+        LoadEmbeddedTitleBarLogo(); ExtendsContentIntoTitleBar = true; SetTitleBar(AppTitleBar);
         _appWindow = GetAppWindow(); _appWindow.Resize(new SizeInt32(1100, 800));
+        _nonClientInputSource = InputNonClientPointerSource.GetForWindowId(_appWindow.Id);
+        AppTitleBar.Loaded += (_, _) => UpdateTitleBarInputRegion();
+        AppTitleBar.SizeChanged += (_, _) => UpdateTitleBarInputRegion();
         SetEmbeddedWindowIcon();
         _appWindow.TitleBar.ButtonBackgroundColor = Colors.Transparent; _appWindow.TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
+        _appWindow.TitleBar.ButtonForegroundColor = Colors.White;
+        _appWindow.TitleBar.ButtonInactiveForegroundColor = ColorHelper.FromArgb(255, 189, 198, 214);
+        InitializeWindowFrameAppearance();
         if (startupOptions.CreatesTrayIcon) _trayIcon = new TrayIconService(ShowAndActivate, ExitFromTray);
         _appWindow.Closing += (_, args) =>
         {
@@ -84,6 +98,7 @@ public sealed partial class MainWindow : Window
         {
             if (_initialized) return;
             _initialized = true;
+            InitializeWindowSizing();
             if (_startupOptions.IsSmokeTest)
             {
                 RootGrid.IsHitTestVisible = false;
@@ -91,6 +106,7 @@ public sealed partial class MainWindow : Window
                     throw new InvalidOperationException("Pane smoke test could not schedule clean shutdown.");
                 return;
             }
+            _showMonitorNames = _startupPreferenceStore.Load().ShowMonitorNames;
             AttachButtonMotionTree(RootGrid);
             EnableButtonMotion(ApplyButton);
             await InitializeAsync();
@@ -101,6 +117,8 @@ public sealed partial class MainWindow : Window
         SetupPanel.SizeChanged += SetupPanel_SizeChanged;
         Closed += async (_, _) =>
         {
+            _topEdgePainter?.Dispose();
+            _topEdgePainter = null;
             await _setupSwitches.DisposeAsync();
             _folderScans.Dispose();
             _trayIcon?.Dispose();
@@ -160,6 +178,61 @@ public sealed partial class MainWindow : Window
             presenter.Restore();
         _appWindow.Show(); Activate();
     }
+    internal void HideForStartup() => _appWindow.Hide();
+    private void PaneMenuButton_Click(object sender, RoutedEventArgs e)
+    {
+        _updatingStartupPreference = true;
+        StartMinimizedToggle.IsOn = _startupPreferenceStore.Load().StartMinimized;
+        ShowMonitorNamesToggle.IsOn = _showMonitorNames;
+        _updatingStartupPreference = false;
+        StartupPreferenceSaveError.Visibility = Visibility.Collapsed;
+    }
+    private void ShowMonitorNamesToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_updatingStartupPreference) return;
+        var showNames = ShowMonitorNamesToggle.IsOn;
+        if (!_startupPreferenceStore.TrySave(_startupPreferenceStore.Load() with { ShowMonitorNames = showNames }))
+        {
+            _updatingStartupPreference = true;
+            ShowMonitorNamesToggle.IsOn = _showMonitorNames;
+            _updatingStartupPreference = false;
+            StartupPreferenceSaveError.Visibility = Visibility.Visible;
+            return;
+        }
+        _showMonitorNames = showNames;
+        StartupPreferenceSaveError.Visibility = Visibility.Collapsed;
+        RenderMonitors();
+    }
+
+    private void StartMinimizedToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_updatingStartupPreference) return;
+        if (_startupPreferenceStore.TrySave(_startupPreferenceStore.Load() with { StartMinimized = StartMinimizedToggle.IsOn }))
+        {
+            StartupPreferenceSaveError.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        _updatingStartupPreference = true;
+        StartMinimizedToggle.IsOn = !StartMinimizedToggle.IsOn;
+        _updatingStartupPreference = false;
+        StartupPreferenceSaveError.Visibility = Visibility.Visible;
+    }
+    private void UpdateTitleBarInputRegion()
+    {
+        if (!ExtendsContentIntoTitleBar || AppTitleBar.XamlRoot is null) return;
+        var scale = AppTitleBar.XamlRoot.RasterizationScale;
+        var bounds = PaneMenuButton.TransformToVisual(null).TransformBounds(
+            new Windows.Foundation.Rect(0, 0, PaneMenuButton.ActualWidth, PaneMenuButton.ActualHeight));
+        _nonClientInputSource.SetRegionRects(NonClientRegionKind.Passthrough,
+        [
+            new RectInt32(
+                (int)Math.Round(bounds.X * scale),
+                (int)Math.Round(bounds.Y * scale),
+                (int)Math.Round(bounds.Width * scale),
+                (int)Math.Round(bounds.Height * scale))
+        ]);
+    }
     private void ExitFromTray() { _exitRequested = true; Close(); }
     private AppWindow GetAppWindow() => AppWindow.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(WindowNative.GetWindowHandle(this)));
     private async Task InitializeAsync()
@@ -171,7 +244,10 @@ public sealed partial class MainWindow : Window
         _profiles = Setups.ActiveSetup.MonitorProfiles;
         await RefreshAsync();
         if (_startupOptions.StartsPersistedSlideshows)
+        {
             await Task.WhenAll(_displayList.Select(InitializePersistedSlideshowAsync));
+            await RestoreLiveWallpapersAsync();
+        }
         if (loadResult.Failure is not null)
             ShowSetupStatus("Setup data needs attention · existing file preserved", showUndo: false);
     }
@@ -218,6 +294,7 @@ public sealed partial class MainWindow : Window
             DisplayStyleBox.SelectedIndex = -1;
             _updatingEditor = false;
             DisplayStyleBox.IsEnabled = false;
+            MonitorOptionsButton.IsEnabled = false;
             DetectedDisplayStyleText.Text = "";
             AutomationProperties.SetName(DisplayStyleBox, "Display style for selected display");
             Editor.IsHitTestVisible = false;
@@ -254,9 +331,8 @@ public sealed partial class MainWindow : Window
         ActiveSetupName.Text = setup.Name;
         AutomationProperties.SetName(SetupSwitcherButton, $"Open setups. Active setup: {setup.Name}");
         var inventory = Setups.AnalyzeMonitorProfiles(setup.Id, _displayList);
-        var slideshows = setup.MonitorProfiles.Count(profile => profile.Mode == WallpaperMode.Slideshow && profile.Enabled);
         var displayText = SetupConnectionSummaryFormatter.Format(inventory);
-        SetupSummary.Text = $"{displayText} · {slideshows} {(slideshows == 1 ? "slideshow" : "slideshows")} configured";
+        SetupSummary.Text = $"{displayText} · {DescribeWallpaperModes(setup)}";
     }
 
     private void SetupSwitcherButton_Click(object sender, RoutedEventArgs e)
@@ -466,11 +542,8 @@ public sealed partial class MainWindow : Window
     {
         var isActive = setup.Id == Setups.State.ActiveSetupId;
         var inventory = Setups.AnalyzeMonitorProfiles(setup.Id, _displayList);
-        var slideshows = setup.MonitorProfiles.Count(profile => profile.Mode == WallpaperMode.Slideshow && profile.Enabled);
         var connectionSummary = SetupConnectionSummaryFormatter.Format(inventory);
-        var summary = slideshows == 0
-            ? $"{connectionSummary} · static"
-            : $"{connectionSummary} · {slideshows} {(slideshows == 1 ? "slideshow" : "slideshows")}";
+        var summary = $"{connectionSummary} · {DescribeWallpaperModes(setup)}";
 
         var content = new Grid { ColumnSpacing = 13, Margin = new Thickness(0, 0, 34, 0) };
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(122) });
@@ -603,7 +676,10 @@ public sealed partial class MainWindow : Window
         {
             var item = entries.First(entry => entry.Key == placement.Key);
             var shell = MonitorShellRenderer.Create(new(item.Descriptor, placement.Width, placement.Height,
-                WallpaperPath(item.Profile), item.Profile.FitMode, false, placement.IsConnected, MonitorShellRenderMode.Compact));
+                item.Live?.Width ?? item.Profile.DisplayWidth, item.Live?.Height ?? item.Profile.DisplayHeight,
+                WallpaperPath(item.Profile), item.Profile.FitMode,
+                item.Profile.Mode == WallpaperMode.Live ? null : item.Profile.BackgroundColor,
+                false, placement.IsConnected, MonitorShellRenderMode.Compact));
             Canvas.SetLeft(shell, placement.X);
             Canvas.SetTop(shell, placement.Y);
             canvas.Children.Add(shell);
@@ -618,8 +694,9 @@ public sealed partial class MainWindow : Window
         return canvas;
     }
 
-    private static string? WallpaperPath(MonitorWallpaperProfile profile)
+    private string? WallpaperPath(MonitorWallpaperProfile profile)
     {
+        if (profile.Mode == WallpaperMode.Live) return LivePreview(profile.LiveWallpaperId);
         var candidates = profile.Mode == WallpaperMode.Slideshow
             ? new[] { profile.LastWallpaperPath }
             : new[] { profile.LastWallpaperPath, profile.StaticImagePath };
@@ -716,6 +793,12 @@ public sealed partial class MainWindow : Window
             token.ThrowIfCancellationRequested();
             var profile = match.Profile;
             if (!profile.Enabled) continue;
+            if (profile.Mode == WallpaperMode.Live)
+            {
+                try { await StartLiveWallpaperAsync(match.Monitor, profile, token); }
+                catch (Exception exception) when (IsLiveWallpaperFailure(exception)) { unavailable++; }
+                continue;
+            }
             if (profile.Mode == WallpaperMode.Static)
             {
                 if (!File.Exists(profile.StaticImagePath) || !ImageCatalog.IsSupported(profile.StaticImagePath!))
@@ -725,7 +808,7 @@ public sealed partial class MainWindow : Window
                 }
                 try
                 {
-                    await Wallpaper.SetWallpaperAsync(match.Monitor.Id, profile.StaticImagePath!, profile.FitMode, token);
+                    await Wallpaper.SetWallpaperAsync(match.Monitor.Id, profile.StaticImagePath!, profile.FitMode, token, profile.BackgroundColor);
                     profile.LastWallpaperPath = profile.StaticImagePath;
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
@@ -1168,7 +1251,7 @@ public sealed partial class MainWindow : Window
 
     private void AttachButtonMotionTree(DependencyObject root)
     {
-        if (root is Button button) EnableButtonMotion(button);
+        if (root is Button button && !ReferenceEquals(button, PaneMenuButton)) EnableButtonMotion(button);
         for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
             AttachButtonMotionTree(VisualTreeHelper.GetChild(root, index));
     }
@@ -1203,7 +1286,7 @@ public sealed partial class MainWindow : Window
     {
         if (sender is not Button button || !_buttonMotionStates.TryGetValue(button, out var state)) return;
         state.IsPointerOver = true;
-        if (!state.IsPressed) AnimateButtonMotion(button, -1.25f, 1.005f, 130);
+        if (!state.IsPressed) AnimateButtonMotion(button, -1, 1, 130);
     }
 
     private void ButtonMotion_PointerExited(object sender, PointerRoutedEventArgs e)
@@ -1224,7 +1307,7 @@ public sealed partial class MainWindow : Window
     {
         if (sender is not Button button || !_buttonMotionStates.TryGetValue(button, out var state)) return;
         state.IsPressed = false;
-        AnimateButtonMotion(button, state.IsPointerOver ? -1.25f : 0, state.IsPointerOver ? 1.005f : 1, 120);
+        AnimateButtonMotion(button, state.IsPointerOver ? -1 : 0, 1, 120);
     }
 
     private void ButtonMotion_PointerCanceled(object sender, PointerRoutedEventArgs e)
@@ -1237,7 +1320,7 @@ public sealed partial class MainWindow : Window
     {
         if (sender is not Button button || !_buttonMotionStates.TryGetValue(button, out var state)) return;
         state.IsPressed = false;
-        AnimateButtonMotion(button, state.IsPointerOver ? -1.25f : 0, state.IsPointerOver ? 1.005f : 1, 120);
+        AnimateButtonMotion(button, state.IsPointerOver ? -1 : 0, 1, 120);
     }
 
     private static void AnimateButtonMotion(Button button, float translateY, float scale, int milliseconds)
@@ -1258,13 +1341,17 @@ public sealed partial class MainWindow : Window
     {
         MonitorCanvas.Children.Clear();
         if (_displayList.Count == 0 || MonitorCanvas.ActualWidth <= 0 || MonitorCanvas.ActualHeight <= 0) return;
-        const double labelHeight = 24;
+        var labelHeight = _showMonitorNames ? 24d : 0;
         const double shellChromeHeight = 18;
+        const double minimumCanvasHeight = 181;
         var descriptors = _displayList.ToDictionary(display => display.Id,
             display => Setups.GetMonitorVisualDescriptor(display, _displayList), StringComparer.OrdinalIgnoreCase);
-        var layout = MonitorTopologyLayout.Calculate(_displayList.Select(display => new MonitorTopologyItem(
+        var layout = MonitorTopologyLayout.CalculateWithFooters(_displayList.Select(display => new MonitorTopologyItem(
             display.Id, display.X, display.Y, display.Width, display.Height, descriptors[display.Id], true)),
-            MonitorCanvas.ActualWidth, Math.Max(1, MonitorCanvas.ActualHeight - labelHeight - shellChromeHeight), 8, 16);
+            MonitorCanvas.ActualWidth, minimumCanvasHeight, 8, 16, labelHeight + shellChromeHeight);
+        var canvasHeight = Math.Max(minimumCanvasHeight, Math.Ceiling(layout.ContentHeight) + 16);
+        if (MonitorCanvas.Height != canvasHeight) MonitorCanvas.Height = canvasHeight;
+        MonitorTopologyCard.Height = canvasHeight + 30;
         foreach (var placement in layout.Placements)
         {
             var display = _displayList.First(item => string.Equals(item.Id, placement.Key, StringComparison.OrdinalIgnoreCase));
@@ -1284,21 +1371,26 @@ public sealed partial class MainWindow : Window
         container.RowDefinitions.Add(new RowDefinition { Height = new GridLength(height + chromeHeight) });
         container.RowDefinitions.Add(new RowDefinition { Height = new GridLength(labelHeight) });
         var name = MonitorDisplayName(display) + (display.IsPrimary ? "  •  PRIMARY" : "");
-        container.Children.Add(MonitorShellRenderer.Create(new(descriptor, width, height, WallpaperPath(profile),
-            profile.FitMode, selected, true, MonitorShellRenderMode.Full, name)));
-        var label = new TextBlock { Text = name, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, FontSize = 12,
-            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-            TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = Math.Max(1, width) };
-        Grid.SetRow(label, 1);
-        container.Children.Add(label);
+        container.Children.Add(MonitorShellRenderer.Create(new(descriptor, width, height, display.Width, display.Height, WallpaperPath(profile),
+            profile.FitMode, profile.Mode == WallpaperMode.Live ? null : profile.BackgroundColor, selected, true, MonitorShellRenderMode.Full, name)));
+        if (labelHeight > 0)
+        {
+            var label = new TextBlock { Text = name, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, FontSize = 12,
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = Math.Max(1, width) };
+            Grid.SetRow(label, 1);
+            container.Children.Add(label);
+        }
         AutomationProperties.SetName(container, name);
-        container.PointerPressed += (_, _) => SelectMonitor(display);
+        ToolTipService.SetToolTip(container, name);
+        container.PointerPressed += (_, _) => SelectMonitor(display, rebuildPreviews: false);
         return container;
     }
 
     private MonitorWallpaperProfile Profile(MonitorInfo info) => _profiles.First(profile => string.Equals(profile.MonitorId, info.Id, StringComparison.OrdinalIgnoreCase));
-    private void SelectMonitor(MonitorInfo monitor)
+    private void SelectMonitor(MonitorInfo monitor, bool rebuildPreviews = true)
     {
+        if (!rebuildPreviews && _selected?.Id == monitor.Id) return;
         _selected = monitor; var profile = Profile(monitor); Editor.IsHitTestVisible = true; Editor.Opacity = 1; SelectedName.Text = MonitorDisplayName(monitor); MonitorNameButton.IsEnabled = true;
         UpdateWallpaperPreviewViewport();
         AutomationProperties.SetName(MonitorNameButton, $"Rename {SelectedName.Text}");
@@ -1307,12 +1399,20 @@ public sealed partial class MainWindow : Window
         displayDetails.Add(monitor.RefreshRate > 1 ? $"{monitor.RefreshRate} Hz" : "Refresh rate unavailable");
         SelectedDetails.Text = string.Join("  •  ", displayDetails);
         _updatingEditor = true;
-        ModeToggle.IsOn = profile.Mode == WallpaperMode.Slideshow;
+        WallpaperModeBar.SelectedItem = profile.Mode switch
+        {
+            WallpaperMode.Live => LiveModeItem,
+            WallpaperMode.Slideshow => SlideshowModeItem,
+            _ => StaticModeItem
+        };
+        LiveWallpaperBox.SelectedItem = _liveCatalog?.Find(profile.LiveWallpaperId);
+        UpdateWallpaperModePanels();
         ImagePathText.Text = profile.StaticImagePath ?? "No image selected";
         FolderPathText.Text = profile.SlideshowFolderPath ?? "No folder selected";
         ShuffleToggle.IsOn = profile.ShuffleEnabled;
         LoopToggle.IsOn = profile.LoopEnabled;
         FitBox.SelectedIndex = (int)profile.FitMode;
+        UpdateWallpaperBackgroundControls(profile.BackgroundColor);
         TransitionBox.SelectedIndex = profile.Transition == TransitionKind.None ? 0 : 1;
         var intervalMinutes = Math.Max(1, (int)Math.Round(profile.SlideshowInterval.TotalMinutes));
         IntervalBox.SelectedIndex = Enumerable.Range(0, IntervalBox.Items.Count)
@@ -1323,10 +1423,21 @@ public sealed partial class MainWindow : Window
             : DisplayShellStyle.Auto;
         DisplayStyleBox.SelectedItem = FindDisplayStyleItem(styleOverride);
         DisplayStyleBox.IsEnabled = true;
+        MonitorOptionsButton.IsEnabled = true;
         UpdateDisplayStyleHelper(monitor, styleOverride);
         AutomationProperties.SetName(DisplayStyleBox, $"Display style for {SelectedName.Text}");
         _updatingEditor = false;
-        SetPreview(profile.LastWallpaperPath ?? profile.StaticImagePath); ValidationText.Text = ""; RenderMonitors();
+        SetPreview(profile.Mode == WallpaperMode.Live ? LivePreview(profile.LiveWallpaperId) : profile.LastWallpaperPath ?? profile.StaticImagePath);
+        ValidationText.Text = "";
+        if (rebuildPreviews) RenderMonitors();
+        else
+        {
+            foreach (var card in MonitorCanvas.Children.OfType<Grid>())
+            {
+                if (card.Tag is MonitorInfo display && card.Children.FirstOrDefault() is FrameworkElement shell)
+                    MonitorShellRenderer.SetSelected(shell, string.Equals(display.Id, monitor.Id, StringComparison.OrdinalIgnoreCase));
+            }
+        }
     }
     private ComboBoxItem? FindDisplayStyleItem(DisplayShellStyle style)
         => DisplayStyleBox.Items.OfType<ComboBoxItem>().FirstOrDefault(item =>
@@ -1445,20 +1556,26 @@ public sealed partial class MainWindow : Window
             _selected?.Height ?? 0);
         WallpaperPreviewViewport.Width = viewport.Width;
         WallpaperPreviewViewport.Height = viewport.Height;
+        // Apply fit modes in monitor pixels before scaling the whole surface down.
+        // In particular, Center must not crop a native-size image to preview pixels.
+        var width = Math.Max(1, _selected?.Width ?? 1);
+        var height = Math.Max(1, _selected?.Height ?? 1);
+        WallpaperPreviewSurface.Width = width;
+        WallpaperPreviewSurface.Height = height;
+        WallpaperPreviewSurface.Clip = new RectangleGeometry { Rect = new Windows.Foundation.Rect(0, 0, width, height) };
     }
-    private void SetPreview(string? path) { var exists = File.Exists(path); EmptyPreview.Visibility = exists ? Visibility.Collapsed : Visibility.Visible; WallpaperPreview.Stretch = _selected is null ? Stretch.Uniform : PreviewStretch(Profile(_selected).FitMode); WallpaperPreview.Source = exists ? new BitmapImage(new Uri(path!)) : null; }
-    private async void Refresh_Click(object sender, RoutedEventArgs e) { CommitEditorToProfile(); await RefreshAsync(); }
+    private void SetPreview(string? path) { var exists = File.Exists(path); EmptyPreview.Visibility = exists ? Visibility.Collapsed : Visibility.Visible; WallpaperPreview.Stretch = _selected is null ? Stretch.Uniform : EditorWallpaperMode == WallpaperMode.Live ? Stretch.UniformToFill : PreviewStretch(Profile(_selected).FitMode); WallpaperPreview.Source = exists ? new BitmapImage(new Uri(path!)) : null; UpdateWallpaperPreviewBackground(); }
+    private async void Refresh_Click(object sender, RoutedEventArgs e)
+    {
+        CommitEditorToProfile();
+        var knownDisplays = _displayList.Select(monitor => monitor.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        await RefreshAsync();
+        await RestoreLiveWallpapersAsync(_displayList.Where(monitor => !knownDisplays.Contains(monitor.Id)));
+    }
     private void Canvas_SizeChanged(object sender, SizeChangedEventArgs e) => RenderMonitors();
     private void Identify_Click(object sender, RoutedEventArgs e)
     {
         ValidationText.Text = "Display identification overlays are planned; refresh and topology detection are active now.";
-    }
-    private void ModeToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        StaticPanel.Visibility = ModeToggle.IsOn ? Visibility.Collapsed : Visibility.Visible;
-        SlideshowPanel.Visibility = ModeToggle.IsOn ? Visibility.Visible : Visibility.Collapsed;
-        if (!ModeToggle.IsOn && _selected is not null) _folderScans.Cancel(_selected.Id);
-        if (!_updatingEditor) CommitEditorToProfile();
     }
     private void FitBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -1479,7 +1596,9 @@ public sealed partial class MainWindow : Window
     {
         if (_updatingEditor || _selected is null || !_profiles.Any(profile => profile.MonitorId == _selected.Id)) return;
         var profile = Profile(_selected);
-        profile.Mode = ModeToggle.IsOn ? WallpaperMode.Slideshow : WallpaperMode.Static;
+        profile.Mode = EditorWallpaperMode;
+        if (profile.Mode == WallpaperMode.Live && LiveWallpaperBox.SelectedItem is LiveWallpaperPreset preset)
+            profile.LiveWallpaperId = preset.Id;
         profile.ShuffleEnabled = ShuffleToggle.IsOn;
         profile.LoopEnabled = LoopToggle.IsOn;
         if (FitBox.SelectedIndex >= 0) profile.FitMode = (WallpaperFit)FitBox.SelectedIndex;
@@ -1514,19 +1633,32 @@ public sealed partial class MainWindow : Window
     }
     private async void Apply_Click(object sender, RoutedEventArgs e)
     {
-        if (_selected is null) return;
+        if (_selected is null || !ApplyButton.IsEnabled) return;
         CommitEditorToProfile();
         var monitor = _selected;
         var setupId = Setups.ActiveSetup.Id;
         var profile = Profile(monitor);
+        var mode = profile.Mode;
+        ApplyButton.IsEnabled = false;
+        WallpaperModeBar.IsEnabled = false;
+        LiveWallpaperBox.IsEnabled = false;
+        LiveCustomizeButton.IsEnabled = false;
         try
         {
-            await SaveSetupStateAsync();
-            if (profile.Mode == WallpaperMode.Static)
+            if (mode == WallpaperMode.Live)
+            {
+                _folderScans.Cancel(monitor.Id);
+                SetWallpaperFeedback("Starting live wallpaper…", success: true);
+                await StartLiveWallpaperAsync(monitor, profile);
+                await StopSlideshowAsync(monitor.Id);
+            }
+            else if (mode == WallpaperMode.Static)
             {
                 _folderScans.Cancel(monitor.Id);
                 if (!File.Exists(profile.StaticImagePath) || !ImageCatalog.IsSupported(profile.StaticImagePath!)) { ValidationText.Text = "Choose a supported wallpaper image first."; return; }
-                await Wallpaper.SetWallpaperAsync(monitor.Id, profile.StaticImagePath!, profile.FitMode); profile.LastWallpaperPath = profile.StaticImagePath;
+                await StopSlideshowAsync(monitor.Id);
+                await Wallpaper.SetWallpaperAsync(monitor.Id, profile.StaticImagePath!, profile.FitMode, backgroundColor: profile.BackgroundColor); profile.LastWallpaperPath = profile.StaticImagePath;
+                _liveWallpapers?.Stop(monitor.Id);
             }
             else
             {
@@ -1537,11 +1669,32 @@ public sealed partial class MainWindow : Window
                 if (!operation.IsCurrent || Setups.ActiveSetup.Id != setupId || profile.Mode != WallpaperMode.Slideshow || profile.SlideshowFolderPath != folder) return;
                 if (!result.IsAvailable || result.Files.Count == 0) { ShowScanResult(result); return; }
                 await StartSlideshowAsync(monitor, profile, result.Files, setupId);
+                _liveWallpapers?.Stop(monitor.Id);
             }
-            await SaveSetupStateAsync(); ValidationText.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 116, 221, 164)); ValidationText.Text = profile.Mode == WallpaperMode.Static ? "Wallpaper applied" : "Slideshow started"; UpdateSetupPresentation(); RenderMonitors();
+            if (Setups.ActiveSetup.Id != setupId) return;
+            await SaveSetupStateAsync();
+            if (_selected?.Id == monitor.Id)
+            {
+                UpdateWallpaperModePanels();
+                SetWallpaperFeedback(mode switch
+                {
+                    WallpaperMode.Live => "Live wallpaper started",
+                    WallpaperMode.Slideshow => "Slideshow started",
+                    _ => "Wallpaper applied"
+                }, success: true);
+            }
+            UpdateSetupPresentation();
+            RenderMonitors();
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { ValidationText.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 255, 123, 134)); ValidationText.Text = ex.Message; }
+        catch (Exception ex) { if (_selected?.Id == monitor.Id) SetWallpaperFeedback(ex.Message, success: false); }
+        finally
+        {
+            ApplyButton.IsEnabled = true;
+            WallpaperModeBar.IsEnabled = true;
+            LiveWallpaperBox.IsEnabled = true;
+            LiveCustomizeButton.IsEnabled = LiveWallpaperBox.SelectedItem is LiveWallpaperPreset { ControlsFile: not null };
+        }
     }
     private void ShowScanResult(ImageCatalogScanResult result)
     {
@@ -1552,18 +1705,25 @@ public sealed partial class MainWindow : Window
     }
     private async Task StartSlideshowAsync(MonitorInfo monitor, MonitorWallpaperProfile profile, IReadOnlyList<string> files, string setupId)
     {
-        if (_sessions.Remove(monitor.Id, out var old)) await old.DisposeAsync();
+        await StopSlideshowAsync(monitor.Id);
         var session = new SlideshowSession(monitor, profile, new WallpaperTransitionService(Wallpaper), files);
         session.WallpaperChanged += (_, path) => DispatcherQueue.TryEnqueue(() =>
         {
             if (_setupManager?.ActiveSetup.Id != setupId) return;
-            if (_selected?.Id == monitor.Id) SetPreview(path);
+            if (_selected?.Id == monitor.Id && EditorWallpaperMode == WallpaperMode.Slideshow) SetPreview(path);
             RenderMonitors();
         });
         _sessions[monitor.Id] = session; session.Start();
     }
+    private async Task StopSlideshowAsync(string monitorId)
+    {
+        if (!_sessions.Remove(monitorId, out var session)) return;
+        session.Stop();
+        await session.DisposeAsync();
+    }
     private async Task StopAllSessionsAsync()
     {
+        _liveWallpapers?.StopAll();
         var sessions = _sessions.Values.ToArray();
         _sessions.Clear();
         foreach (var session in sessions) session.Stop();

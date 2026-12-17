@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>City Room — Neon Heights</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <img id="fallback" src="scene.jpg" alt="Four glowing windows of an ordinary apartment far above a neon cyberpunk city, seen through rainy glass">
+  <canvas id="scene" aria-label="Audio reactive city room wallpaper"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+  <p id="error" role="status" hidden></p>
+  <div id="studio" hidden>
+    <header class="masthead"><div><span class="eyebrow">A LIVE WALLPAPER FOR LIVELY</span><h1>Neon heights<span>.</span></h1><p>Above the city. Behind the rain.</p></div><button id="hideControls" title="Hide preview controls">Hide controls ↗</button></header>
+    <aside id="panel" aria-label="Wallpaper controls">
+      <div class="panelHead"><span class="pill"><i></i> CITY ROOM / 02</span><h2>Make yourself at home.</h2><p>These controls are also available in Lively’s Customize menu.</p></div>
+      <div id="controls"></div>
+      <footer class="panelFoot"><div class="signal"><span id="audioStatus">Waiting for Lively audio</span><span id="audioValue">0%</span></div><div class="meter"><i id="audioMeter"></i></div><p>In a normal browser, use Test lighting. System audio arrives automatically inside Lively.</p><button id="resetPreview">Reset preview settings</button></footer>
+    </aside>
+    <div class="caption"><span>STILL UP.</span><span>Light follows sound.</span></div>
+  </div>
+  <button id="showControls" hidden>Show controls</button>
+  <script src="properties.js"></script>
+  <script src="audio.js"></script>
+  <script src="rain.js"></script>
+  <script src="shader.js"></script>
+  <script src="engine.js"></script>
+</body>
+</html>

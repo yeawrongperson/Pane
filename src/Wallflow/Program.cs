@@ -10,17 +10,36 @@ public static class Program
     private static AppInstance? _primaryInstance;
 
     [STAThread]
-    private static async Task Main(string[] args)
+    private static void Main(string[] args)
     {
+        // WebView2 needs the actual process entry point to start WinUI on an STA.
+        if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
+            throw new InvalidOperationException("Pane must start on a single-threaded apartment.");
         WinRT.ComWrappersSupport.InitializeComWrappers();
 
-        var startupOptions = PaneStartupOptions.Parse(args);
+        var settingsFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pane");
+        var startupPreferenceStore = new PaneStartupPreferenceStore(Path.Combine(settingsFolder, "preferences.json"));
+        var startupOptions = PaneStartupOptions.Parse(args, startupPreferenceStore.Load().StartMinimized);
+        if (!startupOptions.IsSmokeTest) PaneDiagnostics.Start(settingsFolder);
+        using var guard = startupOptions.IsSmokeTest ? null : PaneInstanceGuard.TryAcquire();
         var activationArgs = AppInstance.GetCurrent().GetActivatedEventArgs();
+        if (!startupOptions.IsSmokeTest && guard is null)
+        {
+            var running = AppInstance.GetInstances().FirstOrDefault(instance => !instance.IsCurrent && instance.Key == startupOptions.InstanceKey);
+            if (running is not null) RedirectActivation(running, activationArgs);
+            else PaneInstanceGuard.ShowAlreadyRunning();
+            return;
+        }
+
+        if (!startupOptions.IsSmokeTest && PaneInstanceGuard.HasExistingPaneWindow())
+        {
+            PaneInstanceGuard.ShowAlreadyRunning();
+            return;
+        }
         var keyInstance = AppInstance.FindOrRegisterForKey(startupOptions.InstanceKey);
         if (!keyInstance.IsCurrent)
         {
-            // Awaiting in C# WinUI's async Main lets COM dispatch continue instead of blocking the STA.
-            await keyInstance.RedirectActivationToAsync(activationArgs);
+            RedirectActivation(keyInstance, activationArgs);
             return;
         }
 
@@ -32,7 +51,25 @@ public static class Program
         {
             var context = new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread());
             SynchronizationContext.SetSynchronizationContext(context);
-            new App(activationCoordinator, startupOptions);
+            new App(activationCoordinator, startupOptions, startupPreferenceStore);
         });
+    }
+
+    private static void RedirectActivation(AppInstance instance, AppActivationArguments arguments)
+    {
+        // Pump messages on the secondary instance until WinRT delivers the activation.
+        var controller = DispatcherQueueController.CreateOnCurrentThread();
+        var dispatcher = controller.DispatcherQueue;
+        try
+        {
+            var redirection = instance.RedirectActivationToAsync(arguments).AsTask();
+            _ = redirection.ContinueWith(_ => dispatcher.EnqueueEventLoopExit(), TaskScheduler.Default);
+            dispatcher.RunEventLoop();
+            redirection.GetAwaiter().GetResult();
+        }
+        finally
+        {
+            controller.ShutdownQueue();
+        }
     }
 }

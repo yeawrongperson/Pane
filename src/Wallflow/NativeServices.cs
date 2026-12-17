@@ -298,7 +298,7 @@ internal sealed class WindowsMonitorService : IMonitorService
 
 internal sealed class DesktopWallpaperService : IWallpaperService
 {
-    public async Task SetWallpaperAsync(string monitorId, string imagePath, WallpaperFit fit, CancellationToken token = default)
+    public async Task SetWallpaperAsync(string monitorId, string imagePath, WallpaperFit fit, CancellationToken token = default, string? backgroundColor = null)
     {
         token.ThrowIfCancellationRequested(); if (!File.Exists(imagePath)) throw new FileNotFoundException("Wallpaper image was not found.", imagePath);
         if (string.IsNullOrWhiteSpace(monitorId) || monitorId.StartsWith(@"\\.\DISPLAY", StringComparison.OrdinalIgnoreCase))
@@ -318,7 +318,7 @@ internal sealed class DesktopWallpaperService : IWallpaperService
             {
                 throw new WallpaperItemException("Windows could not identify this display for wallpaper assignment.", ex);
             }
-            var preparedPath = await WallpaperImageRenderer.PrepareAsync(imagePath, rect.Right - rect.Left, rect.Bottom - rect.Top, fit, token);
+            var preparedPath = await WallpaperImageRenderer.PrepareAsync(imagePath, rect.Right - rect.Left, rect.Bottom - rect.Top, fit, backgroundColor, token);
             // IDesktopWallpaper positioning is global. Every image is rendered to its monitor's exact
             // dimensions first, so a single neutral Stretch position preserves independent fit choices.
             desktop.SetPosition(DesktopWallpaperPosition.Stretch); desktop.SetWallpaper(monitorId, preparedPath);
@@ -340,18 +340,18 @@ internal static class WallpaperImageRenderer
     private static readonly WallpaperCacheManager Cache = new(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pane", "Cache"));
 
-    public static Task<string> PrepareAsync(string sourcePath, int width, int height, WallpaperFit fit, CancellationToken token)
-        => Task.Run(() => Prepare(sourcePath, width, height, fit, token), token);
+    public static Task<string> PrepareAsync(string sourcePath, int width, int height, WallpaperFit fit, string? backgroundColor, CancellationToken token)
+        => Task.Run(() => Prepare(sourcePath, width, height, fit, backgroundColor, token), token);
 
-    private static string Prepare(string sourcePath, int width, int height, WallpaperFit fit, CancellationToken token)
+    private static string Prepare(string sourcePath, int width, int height, WallpaperFit fit, string? backgroundColor, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        var signature = $"{sourcePath}|{File.GetLastWriteTimeUtc(sourcePath).Ticks}|{width}x{height}|{fit}";
-        var name = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(signature))) + ".png";
+        var name = WallpaperRenderCacheKey.Create(sourcePath, File.GetLastWriteTimeUtc(sourcePath).Ticks, width, height, fit, backgroundColor);
         Cache.EnsureCacheDirectory(); var destination = Cache.GetCachePath(name);
         if (File.Exists(destination)) { Cache.Touch(destination); Cache.PruneIfNeeded(); return destination; }
         using var source = LoadSourceImage(sourcePath); using var output = new Bitmap(width, height, PixelFormat.Format24bppRgb); using var graphics = Graphics.FromImage(output);
-        graphics.Clear(Color.Black); graphics.CompositingQuality = CompositingQuality.HighQuality; graphics.InterpolationMode = InterpolationMode.HighQualityBicubic; graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+        var rgb = WallpaperBackgroundColor.Parse(backgroundColor);
+        graphics.Clear(Color.FromArgb(rgb.R, rgb.G, rgb.B)); graphics.CompositingQuality = CompositingQuality.HighQuality; graphics.InterpolationMode = InterpolationMode.HighQualityBicubic; graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
         var target = GetTarget(source.Width, source.Height, width, height, fit); graphics.DrawImage(source, target); token.ThrowIfCancellationRequested();
         var temporary = Cache.CreateTemporaryPath(destination);
         try
@@ -386,7 +386,7 @@ internal static class WallpaperImageRenderer
 internal sealed class WallpaperTransitionService(IWallpaperService wallpaper) : IWallpaperTransitionService
 {
     public Task ApplyAsync(MonitorInfo monitor, string imagePath, MonitorWallpaperProfile profile, CancellationToken token = default)
-        => wallpaper.SetWallpaperAsync(monitor.Id, imagePath, profile.FitMode, token);
+        => wallpaper.SetWallpaperAsync(monitor.Id, imagePath, profile.FitMode, token, profile.BackgroundColor);
 }
 
 internal static class Native
