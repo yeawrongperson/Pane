@@ -9,7 +9,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $source = (Resolve-Path -LiteralPath $SourceDirectory).Path
-foreach ($name in @('Pane.exe', 'Pane Setup.exe')) {
+foreach ($name in @('Pane.exe', 'Pane Runtime Setup.exe', 'THIRD_PARTY_NOTICES.md')) {
     $payload = Get-Item -LiteralPath (Join-Path $source $name) -ErrorAction Stop
     if ($payload.Length -eq 0 -or ($payload.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
         throw "Invalid installer payload: $($payload.FullName)"
@@ -39,7 +39,8 @@ if (-not $CompilerPath -or -not (Test-Path -LiteralPath $CompilerPath)) {
 
 $output = [IO.Path]::GetFullPath($OutputDirectory)
 New-Item -ItemType Directory -Path $output -Force | Out-Null
-& $CompilerPath /Q "/DPaneSourceDir=$source" "/DPaneOutputDir=$output" "/DPaneVersion=$Version" (Join-Path $PSScriptRoot 'PaneInstaller.iss')
+$progressAssets = & (Join-Path $PSScriptRoot 'build-progress-assets.ps1') -OutputDirectory (Join-Path $output 'installer-assets')
+& $CompilerPath /Q "/DPaneSourceDir=$source" "/DPaneOutputDir=$output" "/DPaneVersion=$Version" "/DPaneProgressAssets=$progressAssets" (Join-Path $PSScriptRoot 'PaneInstaller.iss')
 if ($LASTEXITCODE -ne 0) { throw "Installer compilation failed with exit code $LASTEXITCODE." }
 
 $installer = Join-Path $output "Pane-$Version-win-x64-Setup.exe"

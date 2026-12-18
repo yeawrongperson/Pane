@@ -25,7 +25,8 @@ internal sealed record MonitorShellRequest(
     bool IsSelected,
     bool IsConnected,
     MonitorShellRenderMode Mode,
-    string? AutomationName = null);
+    string? AutomationName = null,
+    bool IsLiveWallpaper = false);
 
 /// <summary>Builds all monitor chrome procedurally; no raster shell assets are used.</summary>
 internal static class MonitorShellRenderer
@@ -189,7 +190,10 @@ internal static class MonitorShellRenderer
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center
                 });
-                screen.Children.Add(new Viewbox { Width = width, Height = height, Stretch = Stretch.Fill, Child = surface });
+                // Live previews are already thumbnails. Scaling them up to monitor pixels and
+                // back through a Viewbox causes excessive filtering and visible blur in WinUI.
+                if (request.IsLiveWallpaper) screen.Children.Add(surface);
+                else screen.Children.Add(new Viewbox { Width = width, Height = height, Stretch = Stretch.Fill, Child = surface });
             }
             catch { }
         }
@@ -226,6 +230,7 @@ internal static class MonitorShellRenderer
                 Fill = CreateBackgroundBrush(request.BackgroundColor)
             });
         surface.Children.Add(new Microsoft.UI.Xaml.Shapes.Path { Width = pixelWidth, Height = pixelHeight, Data = geometry, Fill = fill });
+        if (request.IsLiveWallpaper) return surface;
         return new Viewbox
         {
             Width = width, Height = height, Stretch = Stretch.Fill,
@@ -234,7 +239,7 @@ internal static class MonitorShellRenderer
     }
 
     private static (double Width, double Height) PreviewPixelSize(MonitorShellRequest request, double width, double height)
-        => request.MonitorWidth > 0 && request.MonitorHeight > 0
+        => !request.IsLiveWallpaper && request.MonitorWidth > 0 && request.MonitorHeight > 0
             ? (request.MonitorWidth, request.MonitorHeight)
             : (width, height);
 

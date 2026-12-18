@@ -214,13 +214,14 @@ try {
 
     $setupCompiler = Join-Path (Split-Path $msbuild) 'Roslyn\csc.exe'
     $framework48 = Join-Path ${env:ProgramFiles(x86)} 'Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8'
-    $setupPath = Join-Path $publishDirectory 'Pane Setup.exe'
+    $setupPath = Join-Path $publishDirectory 'Pane Runtime Setup.exe'
     $setupReferences = @('mscorlib.dll', 'System.dll', 'System.Core.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll') |
         ForEach-Object { "/reference:$(Join-Path $framework48 $_)" }
     Invoke-Native $setupCompiler (@('/nologo', '/noconfig', '/nostdlib+', '/langversion:latest', '/target:winexe',
         '/platform:x64', '/optimize+', '/deterministic+', "/out:$setupPath", "/win32icon:$(Join-Path $repoRoot 'src\Wallflow\Assets\Pane.ico')") +
         $setupReferences + @((Join-Path $repoRoot 'scripts\PaneSetup.cs'), (Join-Path $repoRoot 'src\Wallflow\PanePrerequisites.cs'),
-            (Join-Path $repoRoot 'src\Wallflow\PaneRuntimePolicy.cs'), (Join-Path $repoRoot 'scripts\PaneRemoval.cs')))
+            (Join-Path $repoRoot 'src\Wallflow\PaneRuntimePolicy.cs'), (Join-Path $repoRoot 'scripts\PaneRemoval.cs'),
+            (Join-Path $repoRoot 'scripts\PaneSetupDownload.cs'), (Join-Path $repoRoot 'scripts\PaneSetupVisuals.cs'), (Join-Path $repoRoot 'scripts\PaneProgressRenderer.cs')))
 
     $publishItems = Get-ChildItem -LiteralPath $publishDirectory -Force | Where-Object { $_.Extension -notin '.pdb','.xml' }
     foreach ($publishItem in $publishItems) {
@@ -273,7 +274,7 @@ Preview release of Pane.
 ## Requirements
 - Windows 10 or Windows 11 on an x64 PC
 - Microsoft Edge WebView2 Runtime for live wallpapers
-- Run Pane Setup.exe with an internet connection to install or update the required Microsoft runtimes.
+- Run Pane Runtime Setup.exe with an internet connection to install or update the required Microsoft runtimes.
 - .NET and the Windows App SDK are included with Pane; no separate SDK installation is needed.
 
 ## Notes
@@ -311,7 +312,8 @@ This is an unsigned preview. Windows SmartScreen may show an Unknown Publisher w
     try {
         $entryNames = @($archive.Entries | ForEach-Object FullName)
         if ($entryNames -notcontains 'Pane.exe') { throw 'ZIP does not contain Pane.exe at its root.' }
-        if ($entryNames -notcontains 'Pane Setup.exe') { throw 'ZIP does not contain Pane Setup.exe at its root.' }
+        if ($entryNames -notcontains 'Pane Runtime Setup.exe') { throw 'ZIP does not contain Pane Runtime Setup.exe at its root.' }
+        if ($entryNames -notcontains 'THIRD_PARTY_NOTICES.md') { throw 'ZIP does not contain wallpaper credits and licenses.' }
         if ($entryNames | Where-Object { $_ -match '(^|/)(src|tests|obj|\.git)(/|$)' -or $_ -match '\.(cs|csproj|sln|slnx|pdb)$' }) {
             throw 'ZIP contains a source, test, build, or symbol file.'
         }

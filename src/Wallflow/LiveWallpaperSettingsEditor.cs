@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.UI;
 using Microsoft.UI.Text;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -19,18 +20,42 @@ internal sealed class LiveWallpaperSettingsEditor : Grid
     private readonly Grid _cards = new() { RowSpacing = 12, ColumnSpacing = 12 };
     private readonly ScrollViewer _scroll;
     private readonly Func<LiveWallpaperControl, Task> _runCommand;
+    private readonly Func<Dictionary<string, JsonElement>, Task> _preview;
+    private readonly TextBlock _status = new() { Text = "Changes preview immediately. Done keeps them; Cancel restores your previous settings.",
+        TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new(0, 0, 0, 10) };
     private readonly Brush _mutedText = (Brush)Application.Current.Resources["SecondaryTextBrush"];
     private readonly Brush _borderBrush = (Brush)Application.Current.Resources["BorderBrush"];
     private int _selectedSection = -1;
     private int _columnCount;
+    private Window? _window;
+    private ContentDialogResult _closeResult;
+
+    internal Window? SettingsWindow => _window;
+    public bool IsOpen => _window is not null;
+
+    public void Activate()
+    {
+        if (_window is null) return;
+        if (_window.AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter) presenter.Restore();
+        _window.AppWindow.Show();
+        _window.Activate();
+    }
+
+    public void Close(bool save = false)
+    {
+        if (_window is null) return;
+        _closeResult = save ? ContentDialogResult.Primary : ContentDialogResult.None;
+        _window.Close();
+    }
 
     public Dictionary<string, JsonElement> Values { get; }
 
     public LiveWallpaperSettingsEditor(IReadOnlyList<LiveWallpaperControl> controls, Dictionary<string, JsonElement>? saved,
-        Func<LiveWallpaperControl, Task> runCommand)
+        Func<LiveWallpaperControl, Task> runCommand, Func<Dictionary<string, JsonElement>, Task> preview)
     {
         Values = saved is null ? [] : new(saved);
         _runCommand = runCommand;
+        _preview = preview;
         foreach (var control in controls)
         {
             if (control.Type == "label")
@@ -54,10 +79,15 @@ internal sealed class LiveWallpaperSettingsEditor : Grid
         ColumnDefinitions.Add(_navigationColumn);
         ColumnDefinitions.Add(new());
         RowDefinitions.Add(new() { Height = GridLength.Auto });
+        RowDefinitions.Add(new() { Height = GridLength.Auto });
         RowDefinitions.Add(new());
+        SetColumnSpan(_status, 2);
+        Children.Add(_status);
+        SetRow(_navigation, 1);
         _navigation.Margin = new(0, 0, 16, 0);
         SetRowSpan(_navigation, 2);
         SetColumnSpan(_compactNavigation, 2);
+        SetRow(_compactNavigation, 1);
         _compactNavigation.Margin = new(0, 0, 0, 12);
         AutomationProperties.SetName(_navigation, "Wallpaper settings categories");
         AutomationProperties.SetName(_compactNavigation, "Wallpaper settings category");
@@ -78,7 +108,7 @@ internal sealed class LiveWallpaperSettingsEditor : Grid
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto
         };
-        SetRow(_scroll, 1);
+        SetRow(_scroll, 2);
         SetColumn(_scroll, 1);
         Children.Add(_navigation);
         Children.Add(_compactNavigation);
@@ -91,41 +121,83 @@ internal sealed class LiveWallpaperSettingsEditor : Grid
         SelectSection(0);
     }
 
-    public async Task<ContentDialogResult> ShowAsync(XamlRoot root, string title, string display, string? thumbnail)
+    public async Task<ContentDialogResult> ShowAsync(XamlRoot root, string title, string display, string? thumbnail,
+        string? credits = null, string? creditsUrl = null, Window? placementReference = null)
     {
-        var dialog = new ContentDialog
+        var closed = new TaskCompletionSource<ContentDialogResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var window = _window = new Window { Title = $"Customize {title} - {display}" };
+        var page = new Grid
         {
-            XamlRoot = root,
-            Title = CreateTitle(title, display, thumbnail),
-            PrimaryButtonText = "Save",
-            SecondaryButtonText = "Reset all",
-            CloseButtonText = "Cancel",
-            DefaultButton = ContentDialogButton.Primary,
-            Content = this
+            Padding = new(24), RowSpacing = 18,
+            Background = (Brush)Application.Current.Resources["BackgroundBrush"],
+            RequestedTheme = ElementTheme.Dark
         };
-        dialog.Resources["ContentDialogMaxWidth"] = 960d;
-        dialog.Resources["ContentDialogMaxHeight"] = 760d;
-        dialog.SecondaryButtonClick += (_, args) =>
+        page.RowDefinitions.Add(new() { Height = GridLength.Auto });
+        page.RowDefinitions.Add(new());
+        page.RowDefinitions.Add(new() { Height = GridLength.Auto });
+        page.Children.Add(CreateTitle(title, display, thumbnail, credits, creditsUrl));
+        SetRow(this, 1);
+        page.Children.Add(this);
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, HorizontalAlignment = HorizontalAlignment.Right };
+        var reset = new Button { Content = "Reset all", Name = "ResetWallpaperSettings" };
+        reset.Click += (_, _) =>
         {
-            args.Cancel = true;
             Values.Clear();
             BuildCards();
+            Preview();
         };
-
-        void Fit()
+        var cancel = new Button { Content = "Cancel", Name = "CancelWallpaperSettings" };
+        cancel.Click += (_, _) => Close();
+        var done = new Button { Content = "Done", Name = "SaveWallpaperSettings", Style = (Style)Application.Current.Resources["JellyAccentButtonStyle"] };
+        done.Click += (_, _) => Close(save: true);
+        actions.Children.Add(reset);
+        actions.Children.Add(cancel);
+        actions.Children.Add(done);
+        SetRow(actions, 2);
+        page.Children.Add(actions);
+        page.KeyDown += (_, args) =>
         {
-            Width = Math.Clamp(root.Size.Width - 96, 200, 896);
-            Height = Math.Clamp(root.Size.Height - 192, 100, 540);
+            if (!args.Handled && args.Key == Windows.System.VirtualKey.Escape) { args.Handled = true; Close(); }
+        };
+        window.Content = page;
+        var area = DisplayArea.GetFromWindowId(placementReference?.AppWindow.Id ?? window.AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
+        var scale = root.RasterizationScale;
+        var width = Math.Min(area.Width, (int)Math.Ceiling(980 * scale));
+        var height = Math.Min(area.Height, (int)Math.Ceiling(760 * scale));
+        var origin = placementReference?.AppWindow.Position ?? new Windows.Graphics.PointInt32(area.X, area.Y);
+        window.AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(
+            Math.Clamp(origin.X + 36, area.X, Math.Max(area.X, area.X + area.Width - width)),
+            Math.Clamp(origin.Y + 36, area.Y, Math.Max(area.Y, area.Y + area.Height - height)), width, height));
+        void UpdateMinimumSize()
+        {
+            if (window.AppWindow.Presenter is not OverlappedPresenter presenter) return;
+            var work = DisplayArea.GetFromWindowId(window.AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
+            var dpi = page.XamlRoot?.RasterizationScale ?? scale;
+            var minimumWidth = Math.Min(work.Width, (int)Math.Ceiling(480 * dpi));
+            var minimumHeight = Math.Min(work.Height, (int)Math.Ceiling(440 * dpi));
+            if (presenter.PreferredMinimumWidth != minimumWidth) presenter.PreferredMinimumWidth = minimumWidth;
+            if (presenter.PreferredMinimumHeight != minimumHeight) presenter.PreferredMinimumHeight = minimumHeight;
         }
-
-        Fit();
-        Windows.Foundation.TypedEventHandler<XamlRoot, XamlRootChangedEventArgs> resize = (_, _) => Fit();
-        root.Changed += resize;
-        try { return await dialog.ShowAsync(); }
-        finally { root.Changed -= resize; }
+        page.SizeChanged += (_, _) => { if (_window is not null) UpdateMinimumSize(); };
+        System.Drawing.Icon? icon = null;
+        try
+        {
+            if (Environment.ProcessPath is { } path) icon = System.Drawing.Icon.ExtractAssociatedIcon(path);
+            if (icon is not null) window.AppWindow.SetIcon(Win32Interop.GetIconIdFromIcon(icon.Handle));
+        }
+        catch (Exception exception) when (exception is IOException or ArgumentException or System.ComponentModel.Win32Exception or System.Runtime.InteropServices.COMException) { }
+        window.Closed += (_, _) =>
+        {
+            _window = null;
+            icon?.Dispose();
+            closed.TrySetResult(_closeResult);
+        };
+        UpdateMinimumSize();
+        window.Activate();
+        return await closed.Task;
     }
 
-    private static FrameworkElement CreateTitle(string title, string display, string? thumbnail)
+    private static FrameworkElement CreateTitle(string title, string display, string? thumbnail, string? credits, string? creditsUrl)
     {
         var header = new Grid { ColumnSpacing = 20 };
         header.ColumnDefinitions.Add(new());
@@ -134,6 +206,13 @@ internal sealed class LiveWallpaperSettingsEditor : Grid
         text.Children.Add(new TextBlock { Text = title, FontSize = 25, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
         text.Children.Add(new TextBlock { Text = display, FontSize = 13, TextWrapping = TextWrapping.Wrap,
             Foreground = (Brush)Application.Current.Resources["SecondaryTextBrush"] });
+        if (credits is not null)
+        {
+            text.Children.Add(new TextBlock { Text = credits, FontSize = 12, TextWrapping = TextWrapping.Wrap,
+                Foreground = (Brush)Application.Current.Resources["SecondaryTextBrush"] });
+            if (creditsUrl is not null) text.Children.Add(new HyperlinkButton
+                { Content = "Original project and license", NavigateUri = new Uri(creditsUrl), FontSize = 12, Padding = new(0) });
+        }
         header.Children.Add(text);
         if (File.Exists(thumbnail))
         {
@@ -241,7 +320,11 @@ internal sealed class LiveWallpaperSettingsEditor : Grid
 
     private FrameworkElement CreateInput(LiveWallpaperControl control, JsonElement value, Grid heading)
     {
-        void Change<T>(T next) => Values[control.Key] = JsonSerializer.SerializeToElement(next);
+        void Change<T>(T next)
+        {
+            Values[control.Key] = JsonSerializer.SerializeToElement(next);
+            Preview();
+        }
         FrameworkElement input;
         switch (control.Type)
         {
@@ -291,7 +374,11 @@ internal sealed class LiveWallpaperSettingsEditor : Grid
                 break;
             case "button":
                 var button = new Button { Content = control.Label };
-                button.Click += async (_, _) => await _runCommand(control);
+                button.Click += async (_, _) =>
+                {
+                    try { await _runCommand(control); }
+                    catch (Exception exception) when (MainWindow.IsLiveWallpaperFailure(exception)) { ShowPreviewFailure(exception); }
+                };
                 input = button;
                 break;
             default:
@@ -300,6 +387,18 @@ internal sealed class LiveWallpaperSettingsEditor : Grid
         }
         AutomationProperties.SetName(input, control.Label);
         return input;
+    }
+
+    private async void Preview()
+    {
+        try { await _preview(new(Values)); }
+        catch (Exception exception) when (MainWindow.IsLiveWallpaperFailure(exception)) { ShowPreviewFailure(exception); }
+    }
+
+    private void ShowPreviewFailure(Exception exception)
+    {
+        PaneDiagnostics.Failure("Previewing wallpaper settings", exception);
+        _status.Text = "Pane couldn't preview this change. Try again or cancel to restore your settings.";
     }
 
     private static Button CreateColorInput(LiveWallpaperControl control, JsonElement value, Action<string> change)

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>City Room — Neon Heights</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <img id="fallback" src="scene.webp" alt="A warm record shop beside a rain-soaked canal in a neon city">
+  <canvas id="scene" aria-label="Audio reactive canal and record shop wallpaper"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+  <div id="motionPreview" role="status" hidden></div>
+  <p id="error" role="status" hidden></p>
+  <div id="studio" hidden>
+    <header class="masthead"><div><span class="eyebrow">A LIVE WALLPAPER FOR LIVELY</span><h1>Midnight frequency<span>.</span></h1><p>One more record. Let the night drift.</p></div><button id="hideControls" title="Hide preview controls">Hide controls ↗</button></header>
+    <aside id="panel" aria-label="Wallpaper controls">
+      <div class="panelHead"><span class="pill"><i></i> MIDNIGHT FREQUENCY / 01</span><h2>Find your frequency.</h2><p>These controls are also available in Lively’s Customize menu.</p></div>
+      <div id="controls"></div>
+      <footer class="panelFoot"><div class="signal"><span id="audioStatus">Waiting for Lively audio</span><span id="audioValue">0%</span></div><div class="meter"><i id="audioMeter"></i></div><p>In a normal browser, use Test lighting. System audio arrives automatically inside Lively.</p><button id="resetPreview">Reset preview settings</button></footer>
+    </aside>
+    <div class="caption"><span>SIDE B.</span><span>Light follows sound.</span></div>
+  </div>
+  <button id="showControls" hidden>Show controls</button>
+  <script src="properties.js"></script>
+  <script src="audio.js"></script>
+  <script src="rain.js"></script>
+  <script src="shader.js"></script>
+  <script src="engine.js"></script>
+</body>
+</html>

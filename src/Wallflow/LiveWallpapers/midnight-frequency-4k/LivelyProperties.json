@@ -1,0 +1,129 @@
+{
+  "audioSection": {
+    "type": "label",
+    "value": "Music and bass"
+  },
+  "audioReact": {
+    "type": "checkbox",
+    "text": "React to system audio",
+    "value": true,
+    "help": "Lets music and other sounds playing on your PC drive the shop lights. Off keeps the shop at its idle brightness. It does not change your speaker volume."
+  },
+  "bassSensitivity": {
+    "type": "slider",
+    "text": "Bass sensitivity",
+    "value": 70,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "help": "How easily the wallpaper reacts to bass. Raise it for quiet music; lower it if the shop lights stay bright between beats. It changes the visual response, not the sound."
+  },
+  "musicInfluence": {
+    "type": "slider",
+    "text": "Music influence",
+    "value": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "help": "How much the lights change with the music overall. Higher means bigger changes. Zero keeps the shop at its idle brightness, including during the lighting test."
+  },
+  "audioSmoothing": {
+    "type": "slider",
+    "text": "Response smoothing",
+    "value": 65,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "help": "How quickly the lights brighten and fade. Lower follows beats sharply. Higher gives a softer rise and a longer fade; very high values can blend nearby beats together."
+  },
+  "noiseGate": {
+    "type": "slider",
+    "text": "Noise gate",
+    "value": 6,
+    "min": 0,
+    "max": 120,
+    "step": 1,
+    "help": "Ignores bass below a minimum level, so faint background sounds do not keep the shop lights glowing. Higher ignores more quiet bass; too high can miss soft beats. Lower picks up quieter sounds. It does not mute your audio."
+  },
+  "bassRange": {
+    "type": "dropdown",
+    "text": "Frequency range",
+    "value": 1,
+    "items": [
+      "Deep sub bass",
+      "Bass / kick",
+      "Bass and low mids"
+    ],
+    "help": "Which low sounds drive the lights. Deep sub bass follows low rumble; Bass / kick follows more low-end thumps; Bass and low mids includes a wider range, which can react more often."
+  },
+  "framingSection": {
+    "type": "label",
+    "value": "Framing"
+  },
+  "zoom": {
+    "type": "slider",
+    "text": "Camera zoom",
+    "value": 0,
+    "min": 0,
+    "max": 35,
+    "step": 1,
+    "help": "Moves the view closer by cropping the edges of the artwork. Higher zooms in; zero shows the widest view that fills your monitor. Use Horizontal framing to choose which area stays visible."
+  },
+  "cameraFocus": {
+    "type": "slider",
+    "text": "Horizontal framing",
+    "value": 72,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "help": "Which part of the picture stays visible when the scene is cropped. Lower favors the left; higher favors the shop on the right. It is most noticeable when zoomed in or using a narrow monitor."
+  },
+  "mouseParallax": {
+    "type": "checkbox",
+    "text": "Subtle mouse parallax",
+    "value": false,
+    "help": "Adds a very small camera shift as you move the mouse, giving the view a little depth. Off keeps the camera still. Reduced motion also disables it."
+  },
+  "performanceSection": {
+    "type": "label",
+    "value": "Performance"
+  },
+  "frameRate": {
+    "type": "dropdown",
+    "text": "Frame rate cap",
+    "value": 1,
+    "items": [
+      "24 FPS",
+      "30 FPS",
+      "60 FPS"
+    ],
+    "help": "Maximum number of animation frames each second. 24 or 30 FPS uses less rendering work; 60 FPS can look smoother but needs more GPU time. This does not change your monitor's refresh rate."
+  },
+  "quality": {
+    "type": "dropdown",
+    "text": "Effect resolution",
+    "value": 2,
+    "items": [
+      "Low / 960 px",
+      "Balanced / 1600 px",
+      "Native"
+    ],
+    "help": "Resolution used to draw the animated effects. Low or Balanced reduces GPU work; Native uses your display's pixel resolution. Higher settings may look sharper but cost more performance."
+  },
+  "reducedMotion": {
+    "type": "checkbox",
+    "text": "Reduced motion",
+    "value": false,
+    "help": "Freezes rain and mist, disables chases, breathing, canal ripples, pavement shimmer, color cycling and parallax, and softens the remaining audio response."
+  },
+  "testSection": {
+    "type": "label",
+    "value": "Preview and diagnostics"
+  },
+  "testLighting": {
+    "type": "button",
+    "text": "Test lighting for 8 seconds",
+    "value": "Test",
+    "help": "Plays eight seconds of simulated visual beats so you can check the lights without music. It makes no sound and stops automatically. Music influence must be above zero to see it."
+  }
+}

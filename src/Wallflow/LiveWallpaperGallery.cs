@@ -7,11 +7,21 @@ using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace Wallflow;
 
+internal enum LiveWallpaperGalleryAction { Select, Customize, ShowFiles, Remove, Restore }
+internal sealed record LiveWallpaperGalleryResult(LiveWallpaperGalleryAction Action, LiveWallpaperPreset? Wallpaper = null);
+
 internal static class LiveWallpaperGallery
 {
-    public static async Task<LiveWallpaperPreset?> ShowAsync(XamlRoot root, string display,
-        IReadOnlyList<LiveWallpaperPreset> wallpapers, string? selection, Func<string, string?> previewPath)
+    public static async Task<LiveWallpaperGalleryResult?> ShowAsync(XamlRoot root, string display,
+        IReadOnlyList<LiveWallpaperPreset> wallpapers, string? selection, Func<string, string?> previewPath, bool hasRemoved = false)
     {
+        LiveWallpaperGalleryResult? action = null;
+        ContentDialog? dialog = null;
+        void Choose(LiveWallpaperGalleryAction next, LiveWallpaperPreset? wallpaper = null)
+        {
+            action = new(next, wallpaper);
+            dialog!.Hide();
+        }
         var gallery = new GridView { SelectionMode = ListViewSelectionMode.Single };
         AutomationProperties.SetName(gallery, "Live wallpaper previews");
         ScrollViewer.SetHorizontalScrollBarVisibility(gallery, ScrollBarVisibility.Disabled);
@@ -20,6 +30,29 @@ internal static class LiveWallpaperGallery
         foreach (var wallpaper in wallpapers)
         {
             var card = CreateCard(wallpaper, previewPath(wallpaper.Id));
+            MenuFlyout Options()
+            {
+                var menu = new MenuFlyout();
+                void Add(string text, LiveWallpaperGalleryAction next, bool enabled = true)
+                {
+                    var item = new MenuFlyoutItem { Text = text, IsEnabled = enabled };
+                    item.Click += (_, _) => Choose(next, wallpaper);
+                    menu.Items.Add(item);
+                }
+                Add("Select wallpaper", LiveWallpaperGalleryAction.Select);
+                Add("Customize", LiveWallpaperGalleryAction.Customize, wallpaper.ControlsFile is not null);
+                Add("Show files", LiveWallpaperGalleryAction.ShowFiles);
+                menu.Items.Add(new MenuFlyoutSeparator());
+                Add("Remove", LiveWallpaperGalleryAction.Remove);
+                return menu;
+            }
+            card.Item.ContextFlyout = Options();
+            var more = new Button { Content = new FontIcon { Glyph = "\uE712", FontSize = 16 }, Flyout = Options(),
+                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+                Margin = new(5), Padding = new(8), MinWidth = 32, MinHeight = 32 };
+            AutomationProperties.SetName(more, $"Options for {wallpaper.Title}");
+            ToolTipService.SetToolTip(more, "Wallpaper options");
+            card.Preview.Children.Add(more);
             cards.Add(card);
             gallery.Items.Add(card.Item);
             if (wallpaper.Id == selection) gallery.SelectedItem = card.Item;
@@ -28,17 +61,23 @@ internal static class LiveWallpaperGallery
         var title = new StackPanel { Spacing = 4 };
         title.Children.Add(new TextBlock { Text = "Live wallpapers", FontSize = 25, FontWeight = FontWeights.SemiBold });
         title.Children.Add(new TextBlock { Text = display, FontSize = 13, Foreground = Brush("SecondaryTextBrush") });
-        var dialog = new ContentDialog
+        dialog = new ContentDialog
         {
             XamlRoot = root,
             Title = title,
             Content = gallery,
             PrimaryButtonText = "Select wallpaper",
+            SecondaryButtonText = hasRemoved ? "Restore removed" : "",
             CloseButtonText = "Cancel",
             IsPrimaryButtonEnabled = gallery.SelectedItem is not null,
             DefaultButton = ContentDialogButton.Primary
         };
         dialog.Resources["ContentDialogMaxWidth"] = 960d;
+        dialog.SecondaryButtonClick += (_, args) =>
+        {
+            args.Cancel = true;
+            Choose(LiveWallpaperGalleryAction.Restore);
+        };
         dialog.Resources["ContentDialogMaxHeight"] = 760d;
         gallery.SelectionChanged += (_, _) => dialog.IsPrimaryButtonEnabled = gallery.SelectedItem is not null;
 
@@ -61,8 +100,10 @@ internal static class LiveWallpaperGallery
         root.Changed += resize;
         try
         {
-            if (await dialog.ShowAsync() == ContentDialogResult.Primary && gallery.SelectedItem is GridViewItem { Tag: LiveWallpaperPreset wallpaper })
-                return wallpaper;
+            var result = await dialog.ShowAsync();
+            if (action is not null) return action;
+            if (result == ContentDialogResult.Primary && gallery.SelectedItem is GridViewItem { Tag: LiveWallpaperPreset wallpaper })
+                return new(LiveWallpaperGalleryAction.Select, wallpaper);
             return null;
         }
         finally { root.Changed -= resize; }

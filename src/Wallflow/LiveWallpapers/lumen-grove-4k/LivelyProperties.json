@@ -1,0 +1,129 @@
+{
+  "audioSection": {
+    "type": "label",
+    "value": "Music and bass"
+  },
+  "audioReact": {
+    "type": "checkbox",
+    "text": "React to system audio",
+    "value": true,
+    "help": "Lets music and other sounds playing on your PC strengthen the glowing forest plants. Off retains the resting glow and ambient movement. It does not change your speaker volume."
+  },
+  "bassSensitivity": {
+    "type": "slider",
+    "text": "Bass sensitivity",
+    "value": 70,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "help": "How easily the plants react to bass. Raise for quiet music; lower if they stay very bright between beats. This changes the visual response, not the sound."
+  },
+  "musicInfluence": {
+    "type": "slider",
+    "text": "Music influence",
+    "value": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "help": "Overall strength of the music response. Zero removes all visual beats, including the lighting test, while keeping ambient plant glow and light waves."
+  },
+  "audioSmoothing": {
+    "type": "slider",
+    "text": "Response smoothing",
+    "value": 75,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "help": "How quickly the lights brighten and fade. Lower follows beats sharply. Higher gives a softer rise and a longer fade; very high values can blend nearby beats together."
+  },
+  "noiseGate": {
+    "type": "slider",
+    "text": "Noise gate",
+    "value": 6,
+    "min": 0,
+    "max": 120,
+    "step": 1,
+    "help": "Ignores bass below a minimum level, so faint background sounds do not keep the plants glowing. Higher ignores more quiet bass; too high can miss soft beats. Lower picks up quieter sounds. It does not mute your audio."
+  },
+  "bassRange": {
+    "type": "dropdown",
+    "text": "Frequency range",
+    "value": 1,
+    "items": [
+      "Deep sub bass",
+      "Bass / kick",
+      "Bass and low mids"
+    ],
+    "help": "Which low sounds drive the lights. Deep sub bass follows low rumble; Bass / kick follows more low-end thumps; Bass and low mids includes a wider range, which can react more often."
+  },
+  "sceneSection": {
+    "type": "label",
+    "value": "Forest and framing"
+  },
+  "zoom": {
+    "type": "slider",
+    "text": "Camera zoom",
+    "value": 0,
+    "min": 0,
+    "max": 35,
+    "step": 1,
+    "help": "Moves the view closer by cropping the edges of the artwork. Higher zooms in; zero shows the widest view that fills your monitor. Use Horizontal framing to choose which area stays visible."
+  },
+  "cameraFocus": {
+    "type": "slider",
+    "text": "Horizontal framing",
+    "value": 50,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "help": "Which part of the artwork stays visible on a narrow monitor or when zoomed. Lower favors cyan plants on the left; higher favors violet and pink plants on the right."
+  },
+  "mouseParallax": {
+    "type": "checkbox",
+    "text": "Subtle mouse parallax",
+    "value": false,
+    "help": "Adds a very small camera shift as you move the mouse, giving the view a little depth. Off keeps the camera still. Reduced motion also disables it."
+  },
+  "performanceSection": {
+    "type": "label",
+    "value": "Performance"
+  },
+  "frameRate": {
+    "type": "dropdown",
+    "text": "Frame rate cap",
+    "value": 1,
+    "items": [
+      "24 FPS",
+      "30 FPS",
+      "60 FPS"
+    ],
+    "help": "Maximum number of animation frames each second. 24 or 30 FPS uses less rendering work; 60 FPS can look smoother but needs more GPU time. This does not change your monitor's refresh rate."
+  },
+  "quality": {
+    "type": "dropdown",
+    "text": "Effect resolution",
+    "value": 2,
+    "items": [
+      "Low / 960 px",
+      "Balanced / 1600 px",
+      "Native"
+    ],
+    "help": "Resolution used to draw the animated effects. Low or Balanced reduces GPU work; Native uses your display's pixel resolution. Higher settings may look sharper but cost more performance."
+  },
+  "reducedMotion": {
+    "type": "checkbox",
+    "text": "Reduced motion",
+    "value": false,
+    "help": "Freezes the traveling wave, floating-spore drift, color cycling and parallax, and softens audio-driven lighting. Spores remain softly lit and stationary."
+  },
+  "testSection": {
+    "type": "label",
+    "value": "Lighting test"
+  },
+  "testLighting": {
+    "type": "button",
+    "text": "Test lighting for 8 seconds",
+    "value": "Test",
+    "help": "Plays eight seconds of simulated visual beats so you can check the lights without music. It makes no sound and stops automatically. Music influence must be above zero to see it."
+  }
+}

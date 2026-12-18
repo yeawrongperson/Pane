@@ -16,6 +16,13 @@ public sealed partial class MainWindow
     private bool _loadingAudioOutputs;
     private Task<IReadOnlyList<AudioOutput>>? _readingAudioOutputs;
     private bool _checkedLiveWallpaperSupport;
+    private bool _customizingLiveWallpaper;
+    private Task? _liveCustomizationTask;
+    private CancellationTokenSource? _liveCustomizationCancellation;
+    private LiveWallpaperSettingsEditor? _liveSettingsEditor;
+    private string? _liveSettingsMonitorId;
+    private string? _liveSettingsPresetId;
+    private string? _liveSettingsSetupId;
 
     private WallpaperMode EditorWallpaperMode => WallpaperModeBar.SelectedItem == LiveModeItem ? WallpaperMode.Live
         : WallpaperModeBar.SelectedItem == SlideshowModeItem ? WallpaperMode.Slideshow : WallpaperMode.Static;
@@ -47,7 +54,7 @@ public sealed partial class MainWindow
         if (EditorWallpaperMode != WallpaperMode.Slideshow) _folderScans.Cancel(_selected.Id);
         if (EditorWallpaperMode == WallpaperMode.Live)
         {
-            if (LiveWallpaperBox.SelectedItem is null) LiveWallpaperBox.SelectedIndex = 0;
+            if (LiveWallpaperBox.SelectedItem is null && LiveWallpaperBox.Items.Count > 0) LiveWallpaperBox.SelectedIndex = 0;
             _ = RefreshLiveAudioOutputsAsync();
         }
         CommitEditorToProfile();
@@ -71,7 +78,7 @@ public sealed partial class MainWindow
             ? Visibility.Visible : Visibility.Collapsed;
         var preset = LiveWallpaperBox.SelectedItem as LiveWallpaperPreset;
         LiveWallpaperDescription.Text = preset?.Description ?? "";
-        LiveCustomizeButton.IsEnabled = preset?.ControlsFile is not null;
+        LiveCustomizeButton.IsEnabled = ApplyButton.IsEnabled && preset?.ControlsFile is not null && (!_customizingLiveWallpaper || _liveSettingsEditor?.IsOpen == true);
         LiveAudioOutputBox.IsEnabled = preset?.AudioEnabled == true;
         if (live && _liveWallpapers is not null && !_checkedLiveWallpaperSupport)
         {
@@ -144,7 +151,7 @@ public sealed partial class MainWindow
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    private Task StartLiveWallpaperAsync(MonitorInfo monitor, MonitorWallpaperProfile profile, CancellationToken token = default)
+    private async Task StartLiveWallpaperAsync(MonitorInfo monitor, MonitorWallpaperProfile profile, CancellationToken token = default)
     {
         var preset = _liveCatalog?.Find(profile.LiveWallpaperId) ?? throw new InvalidOperationException("Choose a live wallpaper.");
         profile.LiveWallpaperSettings ??= [];
@@ -161,7 +168,8 @@ public sealed partial class MainWindow
                 // A missing or invalid control file should not stop the wallpaper from loading.
             }
         }
-        return _liveWallpapers!.PlayAsync(monitor, preset, values, token);
+        await _liveWallpapers!.PlayAsync(monitor, preset, values, token);
+        profile.LiveWallpaperStopped = false;
     }
 
     private async Task RestoreLiveWallpapersAsync(IEnumerable<MonitorInfo>? displays = null)
@@ -172,7 +180,7 @@ public sealed partial class MainWindow
         {
             if (Setups.ActiveSetup.Id != setupId) return;
             var profile = Profile(monitor);
-            if (profile.Mode != WallpaperMode.Live || !profile.Enabled || _liveWallpapers.IsPlaying(monitor.Id)) continue;
+            if (profile.Mode != WallpaperMode.Live || profile.LiveWallpaperStopped || !profile.Enabled || _liveWallpapers.IsPlaying(monitor.Id)) continue;
             try { await StartLiveWallpaperAsync(monitor, profile); }
             catch (OperationCanceledException) { return; }
             catch (Exception exception) when (IsLiveWallpaperFailure(exception))
@@ -187,15 +195,18 @@ public sealed partial class MainWindow
     {
         if (_selected is null || !ApplyButton.IsEnabled) return;
         var monitor = _selected;
+        var setupId = Setups.ActiveSetup.Id;
+        await CloseLiveCustomizationAsync(monitorId: monitor.Id);
+        if (_exitRequested || Setups.ActiveSetup.Id != setupId) return;
         _liveWallpapers?.Stop(monitor.Id);
-        Profile(monitor).Mode = WallpaperMode.Static;
-        SelectMonitor(monitor);
+        Profile(monitor).LiveWallpaperStopped = true;
+        if (_selected?.Id == monitor.Id) SelectMonitor(monitor);
         await SaveSetupStateAsync();
         if (_selected?.Id == monitor.Id) SetWallpaperFeedback("Live wallpaper stopped", success: true);
         UpdateSetupPresentation();
     }
 
-    private static bool IsLiveWallpaperFailure(Exception exception)
+    internal static bool IsLiveWallpaperFailure(Exception exception)
         => exception is COMException or Win32Exception or InvalidOperationException or IOException or UnauthorizedAccessException or TimeoutException;
 
     private async Task CheckLiveWallpaperSupportAsync()
@@ -216,6 +227,78 @@ public sealed partial class MainWindow
     }
 
     private async void LiveCustomize_Click(object sender, RoutedEventArgs args)
+        => await OpenLiveCustomizationAsync();
+
+    private async Task OpenLiveCustomizationAsync()
+    {
+        while (_liveCustomizationTask is { IsCompleted: false })
+        {
+            if (_liveSettingsEditor?.IsOpen == true && _selected?.Id == _liveSettingsMonitorId &&
+                (LiveWallpaperBox.SelectedItem as LiveWallpaperPreset)?.Id == _liveSettingsPresetId && Setups.ActiveSetup.Id == _liveSettingsSetupId)
+            {
+                _liveSettingsEditor.Activate();
+                return;
+            }
+            await CloseLiveCustomizationAsync();
+        }
+        if (_exitRequested || _selected is null) return;
+        var cancellation = new CancellationTokenSource();
+        _liveCustomizationCancellation = cancellation;
+        _customizingLiveWallpaper = true;
+        LiveCustomizeButton.IsEnabled = false;
+        var task = CustomizeLiveWallpaperAsync(cancellation.Token);
+        _liveCustomizationTask = task;
+        try { await task; }
+        catch (OperationCanceledException) { }
+        catch (Exception exception) when (IsLiveWallpaperFailure(exception))
+        {
+            PaneDiagnostics.Failure("Wallpaper customization window", exception);
+            if (!_exitRequested) SetWallpaperFeedback("Pane couldn't finish changing the wallpaper settings.", success: false);
+        }
+        finally
+        {
+            cancellation.Dispose();
+            if (ReferenceEquals(_liveCustomizationTask, task))
+            {
+                _liveCustomizationTask = null;
+                _liveCustomizationCancellation = null;
+                _liveSettingsEditor = null;
+                _liveSettingsMonitorId = _liveSettingsPresetId = _liveSettingsSetupId = null;
+                _customizingLiveWallpaper = false;
+                if (!_exitRequested) UpdateWallpaperModePanels();
+            }
+        }
+    }
+
+    private async Task CloseLiveCustomizationAsync(bool save = false, string? monitorId = null, string? presetId = null)
+    {
+        if (monitorId is not null && monitorId != _liveSettingsMonitorId || presetId is not null && presetId != _liveSettingsPresetId) return;
+        var task = _liveCustomizationTask;
+        if (task is null) return;
+        if (_liveSettingsEditor is null) _liveCustomizationCancellation?.Cancel();
+        else if (_liveSettingsEditor.IsOpen)
+        {
+            if (!save) _liveCustomizationCancellation?.Cancel();
+            _liveSettingsEditor.Close(save);
+        }
+        try { await task; }
+        catch (OperationCanceledException) { }
+        catch (Exception exception) when (IsLiveWallpaperFailure(exception)) { PaneDiagnostics.Failure("Closing wallpaper customization", exception); }
+    }
+
+    private void ValidateLiveCustomizationContext()
+    {
+        if (_liveSettingsEditor?.IsOpen != true || _setupManager is null) return;
+        var profile = Setups.ActiveSetup.MonitorProfiles.FirstOrDefault(profile => profile.MonitorId == _liveSettingsMonitorId);
+        if (_exitRequested || Setups.ActiveSetup.Id != _liveSettingsSetupId || profile?.Mode != WallpaperMode.Live ||
+            profile.LiveWallpaperId != _liveSettingsPresetId || !_displayList.Any(display => display.Id == _liveSettingsMonitorId))
+        {
+            _liveCustomizationCancellation?.Cancel();
+            _liveSettingsEditor.Close();
+        }
+    }
+
+    private async Task CustomizeLiveWallpaperAsync(CancellationToken cancellation)
     {
         if (_selected is null || _liveCatalog is null || _liveWallpapers is null ||
             LiveWallpaperBox.SelectedItem is not LiveWallpaperPreset preset) return;
@@ -223,6 +306,9 @@ public sealed partial class MainWindow
         var monitor = _selected;
         var profile = Profile(monitor);
         var setupId = Setups.ActiveSetup.Id;
+        _liveSettingsMonitorId = monitor.Id;
+        _liveSettingsPresetId = preset.Id;
+        _liveSettingsSetupId = setupId;
         IReadOnlyList<LiveWallpaperControl> controls;
         try { controls = _liveCatalog.GetControls(preset); }
         catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or JsonException)
@@ -237,14 +323,68 @@ public sealed partial class MainWindow
         }
         profile.LiveWallpaperSettings ??= [];
         profile.LiveWallpaperSettings.TryGetValue(preset.Id, out var saved);
-        var editor = new LiveWallpaperSettingsEditor(controls, saved,
-            control => _liveWallpapers.SendCommandAsync(monitor.Id, preset, control.Key, control.Value));
-        var result = await editor.ShowAsync(RootGrid.XamlRoot, preset.Title, MonitorDisplayName(monitor), LivePreview(preset.Id));
-        if (result != ContentDialogResult.Primary || Setups.ActiveSetup.Id != setupId) return;
-        profile.LiveWallpaperSettings[preset.Id] = editor.Values;
-        var effective = controls.Where(control => control.Type is not ("label" or "button")).ToDictionary(
-            control => control.Key, control => editor.Values.GetValueOrDefault(control.Key, control.Value));
-        await _liveWallpapers.UpdateOptionsAsync(monitor.Id, preset, effective, effective);
-        await SaveSetupStateAsync();
+        Dictionary<string, JsonElement> Effective(IReadOnlyDictionary<string, JsonElement>? values)
+            => controls.Where(control => control.Type is not ("label" or "button")).ToDictionary(
+                control => control.Key, control => values?.GetValueOrDefault(control.Key, control.Value) ?? control.Value);
+        var original = Effective(saved);
+        var previousPlayback = _liveWallpapers.CapturePlayback(monitor.Id);
+        var startedPreview = !_liveWallpapers.IsPlaying(monitor.Id, preset);
+        LiveWallpaperService.PlaybackSnapshot? previewPlayback = null;
+        var committed = false;
+        bool CurrentContext() => !_exitRequested && Setups.ActiveSetup.Id == setupId &&
+            Setups.ActiveSetup.MonitorProfiles.Contains(profile) && profile.Mode == WallpaperMode.Live &&
+            profile.LiveWallpaperId == preset.Id && _displayList.Any(display => display.Id == monitor.Id);
+        var previews = new LiveWallpaperOptionsQueue(original, (changes, effective) =>
+            !cancellation.IsCancellationRequested && CurrentContext()
+                ? _liveWallpapers.UpdateOptionsAsync(monitor.Id, preset, changes, effective)
+                : Task.CompletedTask);
+        try
+        {
+            if (startedPreview)
+                await _liveWallpapers.PlayAsync(monitor, preset, original, cancellation);
+            previewPlayback = _liveWallpapers.CapturePlayback(monitor.Id);
+            if (cancellation.IsCancellationRequested || !CurrentContext()) return;
+            var editor = _liveSettingsEditor = new LiveWallpaperSettingsEditor(controls, saved,
+                async control =>
+                {
+                    await previews.FlushAsync();
+                    if (!cancellation.IsCancellationRequested && CurrentContext())
+                        await _liveWallpapers.SendCommandAsync(monitor.Id, preset, control.Key, control.Value);
+                }, values => previews.UpdateAsync(Effective(values)));
+            using var registration = cancellation.Register(() => DispatcherQueue.TryEnqueue(() => editor.Close()));
+            var show = editor.ShowAsync(RootGrid.XamlRoot, preset.Title, MonitorDisplayName(monitor), LivePreview(preset.Id),
+                preset.Credits, preset.CreditsUrl, this);
+            UpdateWallpaperModePanels();
+            var result = await show;
+            await previews.FlushAsync();
+            if (result != ContentDialogResult.Primary || cancellation.IsCancellationRequested || !CurrentContext()) return;
+            var effective = Effective(editor.Values);
+            await _liveWallpapers.UpdateOptionsAsync(monitor.Id, preset, effective, effective);
+            if (cancellation.IsCancellationRequested || !CurrentContext()) return;
+            profile.LiveWallpaperSettings[preset.Id] = new(editor.Values);
+            profile.LiveWallpaperStopped = false;
+            await SaveSetupStateAsync();
+            committed = true;
+        }
+        finally
+        {
+            // A main-window action can replace the renderer while this window is closing.
+            // Restore only our own playback instance, never a newer wallpaper or Setup.
+            if (!committed && !_exitRequested && Setups.ActiveSetup.Id == setupId && previewPlayback is not null)
+            {
+                try { await previews.FlushAsync(); }
+                catch (Exception exception) when (IsLiveWallpaperFailure(exception)) { PaneDiagnostics.Failure("Finishing wallpaper previews", exception); }
+                if (_liveWallpapers.IsCurrentPlayback(previewPlayback))
+                {
+                    await _liveWallpapers.UpdateOptionsAsync(monitor.Id, preset, original, original);
+                    if (startedPreview && _liveWallpapers.IsCurrentPlayback(previewPlayback))
+                    {
+                        _liveWallpapers.Stop(monitor.Id);
+                        if (previousPlayback is not null && _displayList.Any(display => display.Id == monitor.Id))
+                            await _liveWallpapers.PlayAsync(previousPlayback.Monitor, previousPlayback.Preset, previousPlayback.Values);
+                    }
+                }
+            }
+        }
     }
 }

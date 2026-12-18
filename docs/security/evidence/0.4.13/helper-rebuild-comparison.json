@@ -1,0 +1,6 @@
+{
+  "HelperByteIdentical": true,
+  "RebuiltSHA256": "6D98AF37FAA0D4F1E0B42C4C9F1E364294A0D9992AFD38056054ED70941C4EDC",
+  "ShippedSHA256": "6D98AF37FAA0D4F1E0B42C4C9F1E364294A0D9992AFD38056054ED70941C4EDC",
+  "Note": "Source order matched to original type metadata; build script orders files differently."
+}

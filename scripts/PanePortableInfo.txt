@@ -1,10 +1,14 @@
 Pane - portable Windows x64 edition
 
+For installation, desktop-shortcut options and an entry in Windows Apps or
+Programs and Features, use the separate Pane-<version>-win-x64-Setup.exe.
+Pane Runtime Setup.exe inside this ZIP prepares Microsoft runtimes only.
+
 Extract the complete ZIP into a folder you want to keep. This edition does
 not register an installed application, create shortcuts, or add an uninstall
 entry in Windows Apps.
 
-On a new PC, run Pane Setup.exe with an internet connection to prepare the
+On a new PC, run Pane Runtime Setup.exe with an internet connection to prepare the
 Microsoft Visual C++ x64 and WebView2 runtimes. Then open Pane.exe normally.
 .NET and the Windows App SDK are included; no development SDK is needed.
 

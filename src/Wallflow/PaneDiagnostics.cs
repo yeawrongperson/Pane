@@ -18,6 +18,7 @@ internal static class PaneDiagnostics
             if (args.ExceptionObject is Exception exception) Failure("Unhandled startup or background error", exception);
         };
         Record($"Pane {AppVersion} started on Windows {Environment.OSVersion.Version} ({RuntimeInformation.OSArchitecture}).");
+        Record($"Launch process {Environment.ProcessId}; executable {Environment.ProcessPath}.");
     }
 
     private static string AppVersion => typeof(PaneDiagnostics).Assembly

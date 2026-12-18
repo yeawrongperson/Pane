@@ -40,7 +40,11 @@
     "type": "dropdown",
     "text": "Ribbon layout",
     "value": 0,
-    "items": ["Twin ribbons", "Rising plume", "Wide streams"],
+    "items": [
+      "Twin ribbons",
+      "Rising plume",
+      "Wide streams"
+    ],
     "help": "Changes where the audio-driven ribbons start and the direction they flow."
   },
   "inkIntensity": {
@@ -60,7 +64,12 @@
     "type": "dropdown",
     "text": "Kick accent",
     "value": 3,
-    "items": ["Burst", "Twin jets", "Spiral", "Off"],
+    "items": [
+      "Burst",
+      "Twin jets",
+      "Spiral",
+      "Off"
+    ],
     "help": "Chooses the shape of the ink accent that appears on strong beats."
   },
   "kickForce": {
@@ -291,18 +300,6 @@
     "text": "Manual background color",
     "type": "color",
     "value": "#000000"
-  },
-  "bgImgChk": {
-    "type": "checkbox",
-    "value": false,
-    "text": "Use background image"
-  },
-  "imgSelect": {
-    "type": "folderDropdown",
-    "value": "pexels-neosiam-601798.jpg",
-    "text": "Image",
-    "filter": "*.jpg|*.png",
-    "folder": "wallpapers"
   },
   "renderSection": {
     "type": "label",

@@ -12,13 +12,48 @@ namespace Wallflow;
 public sealed partial class MainWindow
 {
     private bool _importingLiveWallpapers;
+    private bool _wallpaperGalleryOpen;
 
     private async void LiveWallpaperGallery_Click(object sender, RoutedEventArgs args)
     {
-        if (_liveCatalog is null || _selected is null || !ApplyButton.IsEnabled) return;
-        var current = (LiveWallpaperBox.SelectedItem as LiveWallpaperPreset)?.Id;
-        var chosen = await LiveWallpaperGallery.ShowAsync(RootGrid.XamlRoot, MonitorDisplayName(_selected), _liveCatalog.All, current, LivePreview);
-        if (chosen is not null && !_exitRequested) SelectLiveWallpaper(chosen);
+        if (_liveCatalog is null || _selected is null || !ApplyButton.IsEnabled || _wallpaperGalleryOpen) return;
+        _wallpaperGalleryOpen = true;
+        try
+        {
+            while (!_exitRequested && _selected is not null)
+            {
+                var current = (LiveWallpaperBox.SelectedItem as LiveWallpaperPreset)?.Id;
+                var chosen = await LiveWallpaperGallery.ShowAsync(RootGrid.XamlRoot, MonitorDisplayName(_selected),
+                    _liveCatalog.All, current, LivePreview, _liveCatalog.Library.HasRemoved);
+                if (chosen is null || _exitRequested) return;
+                switch (chosen.Action)
+                {
+                    case LiveWallpaperGalleryAction.Select when chosen.Wallpaper is { } wallpaper:
+                        SelectLiveWallpaper(wallpaper);
+                        return;
+                    case LiveWallpaperGalleryAction.Customize when chosen.Wallpaper is { } customizable:
+                        SelectLiveWallpaper(customizable);
+                        _ = OpenLiveCustomizationAsync();
+                        return;
+                    case LiveWallpaperGalleryAction.ShowFiles when chosen.Wallpaper is { } files:
+                        await Windows.System.Launcher.LaunchFolderPathAsync(_liveCatalog.PathFor(files));
+                        break;
+                    case LiveWallpaperGalleryAction.Remove when chosen.Wallpaper is { } removed:
+                        await RemoveWallpaperFromLibraryAsync(removed);
+                        break;
+                    case LiveWallpaperGalleryAction.Restore:
+                        try { _liveCatalog.RestoreRemoved(); }
+                        finally { RefreshWallpaperLibraryView(); }
+                        break;
+                }
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or COMException or InvalidOperationException)
+        {
+            PaneDiagnostics.Failure("Managing the wallpaper library", exception);
+            ReportLiveImport("Pane couldn't finish changing the wallpaper library. " + exception.Message, success: false);
+        }
+        finally { _wallpaperGalleryOpen = false; }
     }
 
     private async void BrowseLiveWallpaperFiles_Click(object sender, RoutedEventArgs args)

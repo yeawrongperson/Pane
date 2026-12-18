@@ -1,0 +1,47 @@
+[
+  {
+    "name": "Microsoft.NET.ILLink.Tasks/8.0.18",
+    "type": "package",
+    "sha512": "OiXqr2YIBEV9dsAWEtasK470ALyJ0VxJ9k4MotOxlWV6HeEgrJKYMW4HHj1OCCXvqE0/A25wEKPkpfiBARgDZA=="
+  },
+  {
+    "name": "Microsoft.Web.WebView2/1.0.2903.40",
+    "type": "package",
+    "sha512": "THrzYAnJgE3+cNH+9Epr44XjoZoRELdVpXlWGPs6K9C9G6TqyDfVCeVAR/Er8ljLitIUX5gaSkPsy9wRhD1sgQ=="
+  },
+  {
+    "name": "Microsoft.Win32.SystemEvents/8.0.0",
+    "type": "package",
+    "sha512": "9opKRyOKMCi2xJ7Bj7kxtZ1r9vbzosMvRrdEhVhDz8j8MoBGgB+WmC94yH839NPH+BclAjtQ/pyagvi/8gDLkw=="
+  },
+  {
+    "name": "Microsoft.Windows.SDK.BuildTools/10.0.22621.756",
+    "type": "package",
+    "sha512": "7ZL2sFSioYm1Ry067Kw1hg0SCcW5kuVezC2SwjGbcPE61Nn+gTbH86T73G3LcEOVj0S3IZzNuE/29gZvOLS7VA=="
+  },
+  {
+    "name": "Microsoft.WindowsAppSDK/1.7.250606001",
+    "type": "package",
+    "sha512": "LdMRw0HqGu/w0DQKDRaABdIuSL8GiRitHSMiHH3SAR715/mEiWtVWPRJKp0aMcQ6JiBBqkQVZgu71MeXmQipkw=="
+  },
+  {
+    "name": "System.CodeDom/8.0.0",
+    "type": "package",
+    "sha512": "WTlRjL6KWIMr/pAaq3rYqh0TJlzpouaQ/W1eelssHgtlwHAH25jXTkUphTYx9HaIIf7XA6qs/0+YhtLEQRkJ+Q=="
+  },
+  {
+    "name": "System.Drawing.Common/8.0.0",
+    "type": "package",
+    "sha512": "JkbHJjtI/dWc5dfmEdJlbe3VwgZqCkZRtfuWFh5GOv0f+gGCfBtzMpIVkmdkj2AObO9y+oiOi81UGwH3aBYuqA=="
+  },
+  {
+    "name": "System.Management/8.0.0",
+    "type": "package",
+    "sha512": "jrK22i5LRzxZCfGb+tGmke2VH7oE0DvcDlJ1HAKYU8cPmD8XnpUT0bYn2Gy98GEhGjtfbR/sxKTVb+dE770pfA=="
+  },
+  {
+    "name": "Wallflow.Core/0.4.5-preview",
+    "type": "project",
+    "sha512": null
+  }
+]

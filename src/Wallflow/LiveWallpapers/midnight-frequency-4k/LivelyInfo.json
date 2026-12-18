@@ -1,0 +1,14 @@
+{
+  "AppVersion": "2.0.7.4",
+  "Title": "Midnight Frequency v1.1 - 4K",
+  "Thumbnail": "thumbnail.jpg",
+  "Preview": null,
+  "Desc": "A quiet record shop beside a neon canal. Bass-responsive shop, record sign and reflections; smooth circular and canopy chases, drifting mist, fine rain and slow water ripples. No flicker. Native 4K artwork rebuilt from a 5456 x 3072 FLUX render.",
+  "Author": "Matt / Zeigler Studios",
+  "License": "Original generated artwork and custom source. See README.md.",
+  "Contact": null,
+  "Type": 1,
+  "Arguments": "--audio --pause-event true",
+  "FileName": "index.html",
+  "IsAbsolutePath": false
+}

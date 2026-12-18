@@ -1,0 +1,14 @@
+{
+  "AppVersion": "2.0.7.4",
+  "Title": "Stormbound v1.2 - 4K",
+  "Thumbnail": "thumbnail.jpg",
+  "Preview": null,
+  "Desc": "Continuous foreground forest mist without hard cabin/support cutouts. Bass-reactive windows, porch lantern, warm wet reflections, fine rain and gentle puddle ripples. Native 4K artwork rebuilt from a 5456 x 3072 FLUX render.",
+  "Author": "Matt / Zeigler Studios",
+  "License": "Original generated artwork and custom source. See README.md.",
+  "Contact": null,
+  "Type": 1,
+  "Arguments": "--audio --pause-event true",
+  "FileName": "index.html",
+  "IsAbsolutePath": false
+}

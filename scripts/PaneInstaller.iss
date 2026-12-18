@@ -1,5 +1,5 @@
-#if VER < EncodeVer(6, 6, 0)
-  #error Inno Setup 6.6 or newer is required.
+#if VER < EncodeVer(7, 0, 0)
+  #error Inno Setup 7 or newer is required for Pane's dark installer.
 #endif
 #ifndef PaneSourceDir
   #error PaneSourceDir must name the completed portable release folder.
@@ -10,6 +10,9 @@
 #ifndef PaneVersion
   #error PaneVersion must match the portable release version.
 #endif
+#ifndef PaneProgressAssets
+  #error PaneProgressAssets must name the rendered progress bitmap sheet.
+#endif
 
 [Setup]
 AppId={{8D06FCBA-5ACB-46B1-B76E-B84C2911559A}
@@ -19,14 +22,27 @@ AppPublisher=Zeigler Studios
 AppPublisherURL=https://github.com/yeawrongperson/Pane
 AppSupportURL=https://github.com/yeawrongperson/Pane/issues
 AppUpdatesURL=https://github.com/yeawrongperson/Pane/releases
+#ifdef PaneDesignPreview
+DefaultDirName={#PaneDesignPreview}\NoInstall
+UsePreviousAppDir=no
+#else
 DefaultDirName={localappdata}\Programs\Pane
+#endif
 DefaultGroupName=Pane
 DisableProgramGroupPage=yes
+DisableWelcomePage=no
+DisableDirPage=no
+Uninstallable=yes
+CreateUninstallRegKey=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.19041
-WizardStyle=modern
+WizardStyle=modern dark polar includetitlebar hidebevels
+WizardBackColor=$2D2420
+WizardImageBackColor=$2D2420
+WizardSizePercent=140,135
+WizardResizable=no
 LicenseFile=..\LICENSE
 InfoBeforeFile=PaneInstallerInfo.txt
 OutputDir={#PaneOutputDir}
@@ -37,18 +53,35 @@ UninstallDisplayName=Pane
 Compression=lzma2/fast
 SolidCompression=yes
 CloseApplications=yes
-CloseApplicationsFilter=Pane.exe,Pane Setup.exe
+CloseApplicationsFilter=Pane.exe,Pane Runtime Setup.exe,Pane Setup.exe
 RestartApplications=no
 VersionInfoVersion={#GetFileVersion(PaneSourceDir + "\Pane.exe")}
 
 [Tasks]
 Name: desktopicon; Description: "Create a desktop shortcut"; Flags: unchecked
 
+[Dirs]
+; Reinstalls can start with an existing empty folder. Remove it on uninstall
+; once owned files are gone, while preserving any unrelated user files.
+Name: "{app}"; Flags: uninsalwaysuninstall
+
 [Files]
+Source: "{#PaneProgressAssets}"; DestName: "PaneProgressFrames.bmp"; Flags: dontcopy
+#ifndef PaneDesignPreview
 ; Keep the small helper first so prerequisites can run before extracting Pane.
-Source: "{#PaneSourceDir}\Pane Setup.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#PaneSourceDir}\Pane Runtime Setup.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#PaneSourceDir}\Pane.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+Source: "{#PaneSourceDir}\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
+#else
+; A small, abort-before-install fixture for actual native-control rendering.
+Source: "..\LICENSE"; DestName: "Pane-License-Preview.txt"; Flags: dontcopy
+Source: "PaneInstallerInfo.txt"; Flags: dontcopy
+#endif
+
+[InstallDelete]
+; Remove the previous name of Pane's owned runtime helper during an upgrade.
+Type: files; Name: "{app}\Pane Setup.exe"
 
 [Icons]
 Name: "{group}\Pane"; Filename: "{app}\Pane.exe"; WorkingDir: "{app}"
@@ -61,6 +94,8 @@ Filename: "{app}\Pane.exe"; Description: "Open Pane"; WorkingDir: "{app}"; Flags
 var
   PrerequisitesReady: Boolean;
   RemoveSavedData: Boolean;
+
+#include "PaneInstallerSkin.iss"
 
 function InstallFolderIsData: Boolean;
 var
@@ -82,8 +117,8 @@ begin
     Result := 'Choose an application folder outside Pane''s saved-data folder (%LOCALAPPDATA%\Pane).';
     Exit;
   end;
-  ExtractTemporaryFile('Pane Setup.exe');
-  Helper := ExpandConstant('{tmp}\Pane Setup.exe');
+  ExtractTemporaryFile('Pane Runtime Setup.exe');
+  Helper := ExpandConstant('{tmp}\Pane Runtime Setup.exe');
   if not Exec(Helper, '--check-running', '', SW_HIDE, ewWaitUntilTerminated, ExitCode) or (ExitCode <> 0) then
   begin
     Result := 'Exit Pane from its notification-area menu, then click Retry.';
@@ -99,7 +134,7 @@ begin
     Result := 'Restart Windows to finish preparing the Microsoft runtimes, then run this installer again.';
   end
   else if ExitCode <> 0 then
-    Result := 'Microsoft runtime preparation did not finish. Check your internet connection and the setup log in %LOCALAPPDATA%\Pane\setup.log, then click Retry.'
+      Result := 'Microsoft runtime preparation did not finish. Review the runtime setup message and the log in %LOCALAPPDATA%\Pane\setup.log, then click Retry.'
   else PrerequisitesReady := True;
 end;
 
@@ -154,12 +189,12 @@ var
   ExitCode: Integer;
 begin
   Result := False;
-  if not FileExists(ExpandConstant('{app}\Pane Setup.exe')) then
+  if not FileExists(ExpandConstant('{app}\Pane Runtime Setup.exe')) then
   begin
     SuppressibleMsgBox('Pane''s removal helper is missing. Reinstall Pane to repair it, then uninstall again.', mbError, MB_OK, IDOK);
     Exit;
   end;
-  if not Exec(ExpandConstant('{app}\Pane Setup.exe'), '--check-running', '', SW_HIDE, ewWaitUntilTerminated, ExitCode) or (ExitCode <> 0) then
+  if not Exec(ExpandConstant('{app}\Pane Runtime Setup.exe'), '--check-running', '', SW_HIDE, ewWaitUntilTerminated, ExitCode) or (ExitCode <> 0) then
   begin
     SuppressibleMsgBox('Exit Pane from its notification-area menu before uninstalling it.', mbError, MB_OK, IDOK);
     Exit;
@@ -175,6 +210,6 @@ var
   ExitCode: Integer;
 begin
   if (CurUninstallStep = usUninstall) and RemoveSavedData then
-    if not Exec(ExpandConstant('{app}\Pane Setup.exe'), '--remove-data', '', SW_SHOW, ewWaitUntilTerminated, ExitCode) or (ExitCode <> 0) then
+    if not Exec(ExpandConstant('{app}\Pane Runtime Setup.exe'), '--remove-data', '', SW_SHOW, ewWaitUntilTerminated, ExitCode) or (ExitCode <> 0) then
       RaiseException('Pane could not remove all saved data. Uninstallation was stopped; resolve the reported problem and try again.');
 end;

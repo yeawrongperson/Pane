@@ -1,5 +1,9 @@
 Fluids Bass Plus (Visualizer)
 
+Pane uses a 1280 x 720 preview captured from this simulation with cyan and
+magenta dye. It replaces the older square thumbnail; saved wallpaper settings
+are unaffected.
+
 Drag Fluids-Bass-Plus.zip into Lively Wallpaper and select the tile
 named Fluids Bass Plus (Visualizer). The three-dot menu opens Customize.
 Music from Windows shapes the original Fluids simulation. Bass widens
@@ -19,7 +23,7 @@ desktop.
 Custom 1 and Custom 2 keep their own three ink colors in Lively. Select the
 slot you want in Palette, then set its main, second, and accent inks below.
 Disable the palette background if you want to set a different background
-color. The Background Image control also supports your own images.
+color. The optional stock-photo backgrounds are excluded from this Pane edition.
 
 Clear fluid wipes the current ink. The Native setting follows your display;
 30 FPS or a lower render resolution can help on multiple monitors.

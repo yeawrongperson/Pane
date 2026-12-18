@@ -9,9 +9,12 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Wallflow;
 
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
+
 internal static class PaneSetup
 {
     private const string VisualCppUrl = "https://aka.ms/vc14/vc_redist.x64.exe";
+    private const string VisualCppFallbackUrl = "https://aka.ms/vs/17/release/vc_redist.x64.exe";
     private const string WebView2Url = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
     private const string WebView2StandaloneUrl = "https://go.microsoft.com/fwlink/?linkid=2124701";
     private static readonly string Log = Path.Combine(
@@ -42,29 +45,29 @@ internal static class PaneSetup
         var prepareOnly = args.Length == 1 && args[0] == "--prepare";
 
         Application.EnableVisualStyles();
+        if (args.Length == 1 && args[0] == "--preview")
+        {
+            using var preview = new PaneSetupProgressForm(preview: true);
+            Application.Run(preview);
+            return 0;
+        }
         var pane = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Pane.exe");
         if (!prepareOnly && !File.Exists(pane))
         {
-            MessageBox.Show("Extract the full Pane ZIP and run Pane Setup.exe from the same folder as Pane.exe.", "Pane Setup");
+            MessageBox.Show("Extract the full Pane ZIP and run Pane Runtime Setup.exe from the same folder as Pane.exe.", "Pane Runtime Setup");
             return 1;
         }
-        if (!prepareOnly && MessageBox.Show("Check for Microsoft runtime updates and open Pane?\r\n\r\n" +
+        if (!prepareOnly && MessageBox.Show("Prepare Microsoft runtimes and open portable Pane?\r\n\r\n" +
             "Setup downloads Microsoft's Visual C++ x64 installer and WebView2 updater. " +
             "Missing or outdated components are installed; newer versions are kept.\r\n\r\n" +
+            "This helper does not install Pane or add shortcuts or an uninstall entry. " +
+            "For a standard installation, run Pane-<version>-win-x64-Setup.exe instead.\r\n\r\n" +
             "An internet connection is required. Temporary downloads are removed afterward.",
-            "Pane Setup", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return 0;
+            "Pane Runtime Setup", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return 0;
 
         var result = 1;
-        using var progress = new Form
-        {
-            Text = "Pane Setup", ClientSize = new System.Drawing.Size(440, 104),
-            FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterScreen,
-            ControlBox = false, MaximizeBox = false, MinimizeBox = false
-        };
-        var status = new Label { Left = 18, Top = 18, Width = 404, Height = 32, Text = "Checking Microsoft runtimes..." };
-        progress.Controls.Add(status);
-        progress.Controls.Add(new ProgressBar { Left = 18, Top = 62, Width = 404, Height = 18, Style = ProgressBarStyle.Marquee });
-        void Report(string text) => progress.BeginInvoke(new Action(() => status.Text = text));
+        using var progress = new PaneSetupProgressForm();
+        void Report(string text) => progress.BeginInvoke(new Action(() => progress.SetStatus(text)));
         progress.Shown += async (_, _) =>
         {
             try
@@ -72,13 +75,13 @@ internal static class PaneSetup
                 var restart = await Task.Run(() => EnsureRuntimes(Report));
                 if (restart)
                 {
-                    if (!prepareOnly) MessageBox.Show(progress, "Restart Windows to finish setting up the Microsoft runtimes, then run Pane Setup.exe again.", "Pane Setup");
+                    if (!prepareOnly) MessageBox.Show(progress, "Restart Windows to finish setting up the Microsoft runtimes, then run Pane Runtime Setup.exe again.", "Pane Runtime Setup");
                     result = 3010;
                 }
                 else
                 {
                     if (!PanePrerequisites.AreInstalled)
-                        throw new InvalidOperationException("Windows has not registered compatible Microsoft runtimes. Restart Windows and run Pane Setup.exe again.");
+                        throw new InvalidOperationException("Windows has not registered compatible Microsoft runtimes. Restart Windows and run Pane Runtime Setup.exe again.");
                     Record(prepareOnly ? "Prerequisites ready." : "Prerequisites ready. Launching Pane.");
                     if (!prepareOnly) Process.Start(new ProcessStartInfo(pane) { WorkingDirectory = Path.GetDirectoryName(pane), UseShellExecute = true });
                     result = 0;
@@ -87,7 +90,7 @@ internal static class PaneSetup
             catch (Exception error)
             {
                 Record($"Setup failed. {error.GetType().Name} (0x{error.HResult:X8}). {error.Message}");
-                MessageBox.Show(progress, error.Message + "\r\n\r\nSetup log: " + Log, "Pane Setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(progress, error.Message + "\r\n\r\nSetup log: " + Log, "Pane Runtime Setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally { progress.Close(); }
         };
@@ -97,11 +100,16 @@ internal static class PaneSetup
 
     private static bool EnsureRuntimes(Action<string> report)
     {
+        // The launcher is compiled directly with csc. Explicitly opt out of legacy
+        // .NET networking defaults while allowing Windows to select modern TLS.
+        AppContext.SetSwitch("Switch.System.Net.DontEnableSchUseStrongCrypto", false);
+        AppContext.SetSwitch("Switch.System.Net.DontEnableSystemDefaultTlsVersions", false);
         ServicePointManager.SecurityProtocol = SecurityProtocolType.SystemDefault;
         Record($"Prerequisites checked. Visual C++ x64 {PanePrerequisites.VisualCppVersion ?? "missing"}. WebView2 Evergreen {PanePrerequisites.WebView2Version ?? "missing"}.");
         var restart = Install("Visual C++ x64", "vc_redist.x64.exe", VisualCppUrl,
             "/install /quiet /norestart", true, () => PanePrerequisites.VisualCppVersion,
-            PaneRuntimePolicy.MinimumVisualCpp, PaneRuntimePolicy.VisualCppAlreadyInstalled, report);
+            PaneRuntimePolicy.MinimumVisualCpp, PaneRuntimePolicy.VisualCppAlreadyInstalled, report,
+            downloadFallbackUrl: VisualCppFallbackUrl);
         // Invoke Microsoft's Evergreen updater even for a registered runtime. The
         // updater owns version selection and subsequent shared-runtime updates.
         restart |= Install("WebView2", "MicrosoftEdgeWebview2Setup.exe", WebView2Url,
@@ -111,7 +119,8 @@ internal static class PaneSetup
     }
 
     private static bool Install(string component, string fileName, string url, string arguments, bool elevate,
-        Func<string?> installedVersion, Version minimum, int alreadyInstalledCode, Action<string> report, string? fallbackUrl = null)
+        Func<string?> installedVersion, Version minimum, int alreadyInstalledCode, Action<string> report,
+        string? fallbackUrl = null, string? downloadFallbackUrl = null)
     {
         var folder = Path.Combine(Path.GetTempPath(), "PaneSetup-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
@@ -120,15 +129,13 @@ internal static class PaneSetup
         {
             Record($"Downloading {component} from Microsoft.");
             report($"Checking {component} updates...");
-            try
-            {
-                using var client = new SetupWebClient();
-                client.DownloadFile(new Uri(url), file);
-            }
-            catch (WebException error)
-            {
-                throw new InvalidOperationException($"Pane Setup couldn't download {component} from Microsoft. Check your internet connection and run setup again.", error);
-            }
+            PaneSetupDownload.Download(component, file,
+                downloadFallbackUrl is null ? new[] { url } : new[] { url, downloadFallbackUrl },
+                (address, destination) =>
+                {
+                    using var client = new SetupWebClient();
+                    client.DownloadFile(address, destination);
+                }, Record);
             VerifyMicrosoftSignature(file);
             var required = minimum;
             if (elevate)
@@ -159,7 +166,7 @@ internal static class PaneSetup
             if (PaneRuntimePolicy.RequiresRestart(code)) return true;
             var installed = installedVersion();
             Record($"{component} registered version after setup: {installed ?? "missing"}.");
-            if (fallbackUrl is not null && (code == 0 || code == alreadyInstalledCode) &&
+            if (fallbackUrl is not null && (code == 0 || PaneRuntimePolicy.IsAlreadyInstalledResult(code, alreadyInstalledCode)) &&
                 !PaneRuntimePolicy.MeetsVersion(installed, required))
             {
                 // Some old registrations make the small bootstrapper report "already
@@ -169,7 +176,9 @@ internal static class PaneSetup
                     arguments, elevate, installedVersion, minimum, alreadyInstalledCode, report);
             }
             if (!PaneRuntimePolicy.CompletedSuccessfully(code, alreadyInstalledCode, installed, required))
-                throw new InvalidOperationException($"{component} setup could not confirm a compatible runtime (exit 0x{code:X8}; installed {installed ?? "missing"}; required {required}). Restart Windows and run Pane Setup.exe again.");
+                throw new InvalidOperationException($"{component} runtime preparation did not finish (exit 0x{code:X8}; installed {installed ?? "missing"}; required {required}). Check the setup log for details, then run Pane Runtime Setup.exe again.");
+            if (PaneRuntimePolicy.IsAlreadyInstalledResult(code, alreadyInstalledCode))
+                Record($"{component} is already installed and meets Pane's minimum version ({installed}; required {required}).");
             return false;
         }
         finally

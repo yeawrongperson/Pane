@@ -375,6 +375,7 @@ public sealed class SetupManager
             StaticImagePath = source.StaticImagePath,
             SlideshowFolderPath = source.SlideshowFolderPath,
             LiveWallpaperId = source.LiveWallpaperId,
+            LiveWallpaperStopped = source.LiveWallpaperStopped,
             LiveWallpaperSettings = source.LiveWallpaperSettings?.ToDictionary(
                 pair => pair.Key, pair => new Dictionary<string, System.Text.Json.JsonElement>(pair.Value ?? [])) ?? [],
             SlideshowInterval = source.SlideshowInterval,
