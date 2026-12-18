@@ -24,13 +24,18 @@ Give one screen a live scene, another a slideshow, and another a favorite photo.
 
 The built-in collection includes six 4K scenes, plus **Fluids Bass Plus** and **Fractured**. Northern Lights Outpost appears first in the live collection.
 
-| Northern Lights Outpost | Neon Heights | Last Train Home |
-| --- | --- | --- |
-| ![Northern Lights Outpost preview](src/Wallflow/LiveWallpapers/northern-lights-outpost-4k/thumbnail.jpg) | ![Neon Heights preview](src/Wallflow/LiveWallpapers/neon-heights-4k/thumbnail.jpg) | ![Last Train Home preview](src/Wallflow/LiveWallpapers/last-train-home-4k/thumbnail.jpg) |
-
-| Lumen Grove | Midnight Frequency | Stormbound |
-| --- | --- | --- |
-| ![Lumen Grove preview](src/Wallflow/LiveWallpapers/lumen-grove-4k/thumbnail.jpg) | ![Midnight Frequency preview](src/Wallflow/LiveWallpapers/midnight-frequency-4k/thumbnail.jpg) | ![Stormbound preview](src/Wallflow/LiveWallpapers/stormbound-4k/thumbnail.jpg) |
+<table>
+  <tr>
+    <td width="33%" align="center" valign="top"><strong>Northern Lights Outpost</strong><br><br><img src="src/Wallflow/LiveWallpapers/northern-lights-outpost-4k/thumbnail.jpg" alt="Northern Lights Outpost preview" width="260" height="146"></td>
+    <td width="33%" align="center" valign="top"><strong>Neon Heights</strong><br><br><img src="src/Wallflow/LiveWallpapers/neon-heights-4k/thumbnail.jpg" alt="Neon Heights preview" width="260" height="146"></td>
+    <td width="33%" align="center" valign="top"><strong>Last Train Home</strong><br><br><img src="src/Wallflow/LiveWallpapers/last-train-home-4k/thumbnail.jpg" alt="Last Train Home preview" width="260" height="146"></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center" valign="top"><strong>Lumen Grove</strong><br><br><img src="src/Wallflow/LiveWallpapers/lumen-grove-4k/thumbnail.jpg" alt="Lumen Grove preview" width="260" height="146"></td>
+    <td width="33%" align="center" valign="top"><strong>Midnight Frequency</strong><br><br><img src="src/Wallflow/LiveWallpapers/midnight-frequency-4k/thumbnail.jpg" alt="Midnight Frequency preview" width="260" height="146"></td>
+    <td width="33%" align="center" valign="top"><strong>Stormbound</strong><br><br><img src="src/Wallflow/LiveWallpapers/stormbound-4k/thumbnail.jpg" alt="Stormbound preview" width="260" height="146"></td>
+  </tr>
+</table>
 
 Audio-reactive scenes use Windows playback audio. Choose an output device when music plays somewhere other than the Windows default. Live wallpapers pause on displays covered by the foreground fullscreen app.
 
