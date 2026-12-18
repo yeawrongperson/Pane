@@ -1,0 +1,34 @@
+{
+  "version": "0.4.14-preview",
+  "tests": {
+    "passed": 308,
+    "skipped": 1,
+    "failed": 0
+  },
+  "artifacts": [
+    {
+      "name": "Pane-0.4.14-preview-win-x64-Setup.exe",
+      "bytes": 237779400,
+      "sha256": "d6fe270d9c0710671c4b3ac62f3a87adaa8c222c368736768177020f268320b3"
+    },
+    {
+      "name": "Pane-0.4.14-preview-win-x64.zip",
+      "bytes": 251614732,
+      "sha256": "dce2026679068430746939dd0e145d3ff00f9466afc411efb6719d4cf39ff793"
+    },
+    {
+      "name": "Pane.exe",
+      "bytes": 413971923,
+      "sha256": "726a5d80987bff51544d530cafad00efdcc1d7993984af689847a1d218d82b96"
+    },
+    {
+      "name": "Pane Runtime Setup.exe",
+      "bytes": 238080,
+      "sha256": "6b403c2eb279961db1b819eec15c0c3a175e58031a4b23cdf494a2b67d341cb9"
+    }
+  ],
+  "build": "passed using cached restore metadata",
+  "online_dependency_advisory_check": "incomplete",
+  "defender": "four local custom scans reported no threats; VM false positive assessment not Microsoft confirmed",
+  "ui_capture": "stopped; current shader preview used in README; no new app-window screenshot claimed"
+}
