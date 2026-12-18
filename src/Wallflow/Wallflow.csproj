@@ -20,6 +20,8 @@
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="..\..\THIRD_PARTY_NOTICES.md" Link="THIRD_PARTY_NOTICES.md"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <Content Include="Assets\Pane.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <EmbeddedResource Include="Assets\Square44x44Logo.altform-unplated_targetsize-32.png"
                       LogicalName="Pane.Assets.Square44x44Logo.altform-unplated_targetsize-32.png" />
@@ -34,6 +36,7 @@
   <ItemGroup>
     <Content Include="Assets\*.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <EmbeddedResource Include="LiveWallpapers\**\*"
+                      Exclude="LiveWallpapers\neon-heights\**\*"
                       LogicalName="Pane.Live/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <Target Name="KeepWebView2CoreReference" BeforeTargets="ResolveAssemblyReferences">

@@ -1,0 +1,129 @@
+{
+  "audioSection": {
+    "type": "label",
+    "value": "Music and bass"
+  },
+  "audioReact": {
+    "type": "checkbox",
+    "text": "React to system audio",
+    "value": true,
+    "help": "Lets music playing on your PC gently strengthen the aurora, cabin windows and roof trim. The scene remains illuminated in silence. It does not change speaker volume."
+  },
+  "bassSensitivity": {
+    "type": "slider",
+    "text": "Bass sensitivity",
+    "value": 65.0,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "help": "How easily the lights respond to bass. Raise for quiet music; lower if the lights remain too bright between beats. It changes the visual response, not the sound."
+  },
+  "musicInfluence": {
+    "type": "slider",
+    "text": "Music influence",
+    "value": 65.0,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "help": "Overall music response. Zero removes visual beats, including simulated test beats, while retaining ambient aurora motion and the resting cabin lights."
+  },
+  "audioSmoothing": {
+    "type": "slider",
+    "text": "Response smoothing",
+    "value": 12.0,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "help": "How quickly the lights brighten and fade. Lower follows beats sharply. Higher gives a softer rise and a longer fade; very high values can blend nearby beats together."
+  },
+  "noiseGate": {
+    "type": "slider",
+    "text": "Noise gate",
+    "value": 6.0,
+    "min": 0,
+    "max": 120,
+    "step": 1,
+    "help": "Ignores bass below a minimum level so quiet background sounds do not keep the lights boosted. Too high can miss soft beats. This does not mute your audio."
+  },
+  "bassRange": {
+    "type": "dropdown",
+    "text": "Frequency range",
+    "value": 1,
+    "items": [
+      "Deep sub bass",
+      "Bass / kick",
+      "Bass and low mids"
+    ],
+    "help": "Which low sounds drive the lights. Deep sub bass follows low rumble; Bass / kick follows more low-end thumps; Bass and low mids includes a wider range, which can react more often."
+  },
+  "sceneSection": {
+    "type": "label",
+    "value": "Landscape and framing"
+  },
+  "zoom": {
+    "type": "slider",
+    "text": "Camera zoom",
+    "value": 0.0,
+    "min": 0,
+    "max": 35,
+    "step": 1,
+    "help": "Moves the view closer by cropping the edges of the artwork. Higher zooms in; zero shows the widest view that fills your monitor. Use Horizontal framing to choose which area stays visible."
+  },
+  "cameraFocus": {
+    "type": "slider",
+    "text": "Horizontal framing",
+    "value": 60.0,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "help": "Which side of the image remains visible on a narrow monitor or when zoomed. Lower favors the lake; higher favors the warm outpost."
+  },
+  "mouseParallax": {
+    "type": "checkbox",
+    "text": "Subtle mouse parallax",
+    "value": false,
+    "help": "Adds a very small camera shift as you move the mouse, giving the view a little depth. Off keeps the camera still. Reduced motion also disables it."
+  },
+  "performanceSection": {
+    "type": "label",
+    "value": "Performance"
+  },
+  "frameRate": {
+    "type": "dropdown",
+    "text": "Frame rate cap",
+    "value": 2,
+    "items": [
+      "24 FPS",
+      "30 FPS",
+      "60 FPS"
+    ],
+    "help": "Maximum number of animation frames each second. 24 or 30 FPS uses less rendering work; 60 FPS can look smoother but needs more GPU time. This does not change your monitor's refresh rate."
+  },
+  "quality": {
+    "type": "dropdown",
+    "text": "Effect resolution",
+    "value": 2,
+    "items": [
+      "Low / 960 px",
+      "Balanced / 1600 px",
+      "Native"
+    ],
+    "help": "Resolution used to draw the animated effects. Low or Balanced reduces GPU work; Native uses your display's pixel resolution. Higher settings may look sharper but cost more performance."
+  },
+  "reducedMotion": {
+    "type": "checkbox",
+    "text": "Reduced motion",
+    "value": false,
+    "help": "Freezes aurora movement, ice drift, color cycling and parallax, and reduces music response. Cabin lights remain warm and the crystals remain still."
+  },
+  "testSection": {
+    "type": "label",
+    "value": "Lighting test"
+  },
+  "testLighting": {
+    "type": "button",
+    "text": "Test lighting for 8 seconds",
+    "value": "Test",
+    "help": "Plays eight seconds of simulated visual beats so you can check the lights without music. It makes no sound and stops automatically. Music influence must be above zero to see it."
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "source_dimensions": [
+    5456,
+    3072
+  ],
+  "packaged_dimensions": [
+    3840,
+    2160
+  ],
+  "native_4k": true,
+  "method": "FLUX reference-guided high-resolution regeneration; downsampled from 5456 x 3072 to UHD. No enlargement.",
+  "provider": "Black Forest Labs FLUX",
+  "model": "flux31_image",
+  "request_id": "908180fa-bdda-4e89-bdce-8afdde2ee08d",
+  "seed": 369750766,
+  "source_sha256": "21021ae206e21aa104c7dc2934579f5a0f4d1dfc1788491c2840222f0c06a979",
+  "encoding": "lossless WebP",
+  "logical_animation_reference": [
+    1672,
+    941
+  ],
+  "light_field": "Regenerated from the new UHD artwork with Gaussian scattering."
+}

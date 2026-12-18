@@ -1,0 +1,6 @@
+<Project>
+  <Target Name="UsePaneShutdownProbe" BeforeTargets="CoreCompile" Condition="'$(MSBuildProjectName)' == 'Wallflow'">
+    <ItemGroup><Compile Include="$(MSBuildThisFileDirectory)Probe.cs" /></ItemGroup>
+    <PropertyGroup><StartupObject>Wallflow.ShutdownProbe</StartupObject></PropertyGroup>
+  </Target>
+</Project>

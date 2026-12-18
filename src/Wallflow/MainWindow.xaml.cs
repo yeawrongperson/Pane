@@ -49,6 +49,7 @@ public sealed partial class MainWindow : Window
     private bool _showMonitorNames;
     private bool _initialized;
     private bool _exitRequested;
+    private bool _windowClosed;
     private bool _draggingSetupPanel;
     private uint _setupPanelPointerId;
     private Windows.Foundation.Point _setupPanelDragStart;
@@ -117,21 +118,34 @@ public sealed partial class MainWindow : Window
         SetupPanel.SizeChanged += SetupPanel_SizeChanged;
         Closed += async (_, _) =>
         {
-            _topEdgePainter?.Dispose();
-            _topEdgePainter = null;
-            await _setupSwitches.DisposeAsync();
-            _folderScans.Dispose();
-            _trayIcon?.Dispose();
-            _windowIcon?.Dispose();
-            _windowIcon = null;
-            if (_startupOptions.IsSmokeTest)
+            _windowClosed = true;
+            _exitRequested = true;
+            PaneDiagnostics.Record("Main window closed; completing shutdown.");
+            try
             {
-                Application.Current.Exit();
-                return;
+                _liveCustomizationCancellation?.Cancel();
+                _liveSettingsEditor?.Close();
+                _topEdgePainter?.Dispose();
+                _topEdgePainter = null;
+                await _setupSwitches.DisposeAsync();
+                _folderScans.Dispose();
+                _trayIcon?.Dispose();
+                _windowIcon?.Dispose();
+                _windowIcon = null;
+                if (_startupOptions.IsSmokeTest) return;
+                CommitEditorToProfile();
+                await StopAllSessionsAsync();
+                await SaveSetupStateAsync(showFailure: false);
             }
-            CommitEditorToProfile();
-            await StopAllSessionsAsync();
-            await SaveSetupStateAsync(showFailure: false);
+            catch (Exception exception)
+            {
+                PaneDiagnostics.Failure("Completing Pane shutdown", exception);
+            }
+            finally
+            {
+                PaneDiagnostics.Record("Shutdown complete; exiting application.");
+                Application.Current.Exit();
+            }
         };
     }
     private string SettingsFolder => _settingsFolder ?? throw new InvalidOperationException("Persistent Pane state is disabled.");
@@ -174,6 +188,7 @@ public sealed partial class MainWindow : Window
     private void CompleteSmokeTest() { _exitRequested = true; Close(); }
     internal void ShowAndActivate()
     {
+        if (_exitRequested) return;
         if (_appWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter)
             presenter.Restore();
         _appWindow.Show(); Activate();
@@ -233,7 +248,15 @@ public sealed partial class MainWindow : Window
                 (int)Math.Round(bounds.Height * scale))
         ]);
     }
-    private void ExitFromTray() { _exitRequested = true; Close(); }
+    private async void ExitFromTray()
+    {
+        if (_exitRequested) return;
+        _exitRequested = true;
+        PaneDiagnostics.Record("Exit requested from notification area.");
+        try { await CloseLiveCustomizationAsync(); }
+        catch (Exception exception) { PaneDiagnostics.Failure("Closing customization during exit", exception); }
+        finally { if (!_windowClosed) Close(); }
+    }
     private AppWindow GetAppWindow() => AppWindow.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(WindowNative.GetWindowHandle(this)));
     private async Task InitializeAsync()
     {
@@ -242,6 +265,8 @@ public sealed partial class MainWindow : Window
         _canSaveSetupState = loadResult.CanSave;
         _setupManager = new SetupManager(loadResult.State);
         _profiles = Setups.ActiveSetup.MonitorProfiles;
+        await MigrateLegacyNeonHeightsAsync();
+        await RetireLegacyOutpostAsync();
         await RefreshAsync();
         if (_startupOptions.StartsPersistedSlideshows)
         {
@@ -677,9 +702,9 @@ public sealed partial class MainWindow : Window
             var item = entries.First(entry => entry.Key == placement.Key);
             var shell = MonitorShellRenderer.Create(new(item.Descriptor, placement.Width, placement.Height,
                 item.Live?.Width ?? item.Profile.DisplayWidth, item.Live?.Height ?? item.Profile.DisplayHeight,
-                WallpaperPath(item.Profile), item.Profile.FitMode,
+                WallpaperPath(item.Profile), item.Profile.Mode == WallpaperMode.Live ? WallpaperFit.Fill : item.Profile.FitMode,
                 item.Profile.Mode == WallpaperMode.Live ? null : item.Profile.BackgroundColor,
-                false, placement.IsConnected, MonitorShellRenderMode.Compact));
+                false, placement.IsConnected, MonitorShellRenderMode.Compact, IsLiveWallpaper: item.Profile.Mode == WallpaperMode.Live));
             Canvas.SetLeft(shell, placement.X);
             Canvas.SetTop(shell, placement.Y);
             canvas.Children.Add(shell);
@@ -795,6 +820,7 @@ public sealed partial class MainWindow : Window
             if (!profile.Enabled) continue;
             if (profile.Mode == WallpaperMode.Live)
             {
+                if (profile.LiveWallpaperStopped) continue;
                 try { await StartLiveWallpaperAsync(match.Monitor, profile, token); }
                 catch (Exception exception) when (IsLiveWallpaperFailure(exception)) { unavailable++; }
                 continue;
@@ -1339,6 +1365,7 @@ public sealed partial class MainWindow : Window
     }
     private void RenderMonitors()
     {
+        ValidateLiveCustomizationContext();
         MonitorCanvas.Children.Clear();
         if (_displayList.Count == 0 || MonitorCanvas.ActualWidth <= 0 || MonitorCanvas.ActualHeight <= 0) return;
         var labelHeight = _showMonitorNames ? 24d : 0;
@@ -1372,7 +1399,9 @@ public sealed partial class MainWindow : Window
         container.RowDefinitions.Add(new RowDefinition { Height = new GridLength(labelHeight) });
         var name = MonitorDisplayName(display) + (display.IsPrimary ? "  •  PRIMARY" : "");
         container.Children.Add(MonitorShellRenderer.Create(new(descriptor, width, height, display.Width, display.Height, WallpaperPath(profile),
-            profile.FitMode, profile.Mode == WallpaperMode.Live ? null : profile.BackgroundColor, selected, true, MonitorShellRenderMode.Full, name)));
+            profile.Mode == WallpaperMode.Live ? WallpaperFit.Fill : profile.FitMode,
+            profile.Mode == WallpaperMode.Live ? null : profile.BackgroundColor, selected, true, MonitorShellRenderMode.Full, name,
+            IsLiveWallpaper: profile.Mode == WallpaperMode.Live)));
         if (labelHeight > 0)
         {
             var label = new TextBlock { Text = name, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, FontSize = 12,
@@ -1558,13 +1587,23 @@ public sealed partial class MainWindow : Window
         WallpaperPreviewViewport.Height = viewport.Height;
         // Apply fit modes in monitor pixels before scaling the whole surface down.
         // In particular, Center must not crop a native-size image to preview pixels.
-        var width = Math.Max(1, _selected?.Width ?? 1);
-        var height = Math.Max(1, _selected?.Height ?? 1);
+        var live = EditorWallpaperMode == WallpaperMode.Live;
+        var width = Math.Max(1, live ? viewport.Width : _selected?.Width ?? 1);
+        var height = Math.Max(1, live ? viewport.Height : _selected?.Height ?? 1);
         WallpaperPreviewSurface.Width = width;
         WallpaperPreviewSurface.Height = height;
         WallpaperPreviewSurface.Clip = new RectangleGeometry { Rect = new Windows.Foundation.Rect(0, 0, width, height) };
     }
-    private void SetPreview(string? path) { var exists = File.Exists(path); EmptyPreview.Visibility = exists ? Visibility.Collapsed : Visibility.Visible; WallpaperPreview.Stretch = _selected is null ? Stretch.Uniform : EditorWallpaperMode == WallpaperMode.Live ? Stretch.UniformToFill : PreviewStretch(Profile(_selected).FitMode); WallpaperPreview.Source = exists ? new BitmapImage(new Uri(path!)) : null; UpdateWallpaperPreviewBackground(); }
+    private void SetPreview(string? path)
+    {
+        var exists = File.Exists(path);
+        UpdateWallpaperPreviewViewport();
+        EmptyPreview.Visibility = exists ? Visibility.Collapsed : Visibility.Visible;
+        WallpaperPreview.Stretch = _selected is null ? Stretch.Uniform : EditorWallpaperMode == WallpaperMode.Live
+            ? Stretch.UniformToFill : PreviewStretch(Profile(_selected).FitMode);
+        WallpaperPreview.Source = exists ? new BitmapImage(new Uri(path!)) : null;
+        UpdateWallpaperPreviewBackground();
+    }
     private async void Refresh_Click(object sender, RoutedEventArgs e)
     {
         CommitEditorToProfile();
@@ -1634,6 +1673,15 @@ public sealed partial class MainWindow : Window
     private async void Apply_Click(object sender, RoutedEventArgs e)
     {
         if (_selected is null || !ApplyButton.IsEnabled) return;
+        var customizationMonitor = _selected.Id;
+        var customizationSetup = Setups.ActiveSetup.Id;
+        if (_liveSettingsMonitorId == customizationMonitor && _liveCustomizationTask is not null)
+        {
+            ApplyButton.IsEnabled = false;
+            try { await CloseLiveCustomizationAsync(save: true, monitorId: customizationMonitor); }
+            finally { if (!_exitRequested) ApplyButton.IsEnabled = true; }
+            if (_exitRequested || _selected?.Id != customizationMonitor || Setups.ActiveSetup.Id != customizationSetup) return;
+        }
         CommitEditorToProfile();
         var monitor = _selected;
         var setupId = Setups.ActiveSetup.Id;
@@ -1723,6 +1771,7 @@ public sealed partial class MainWindow : Window
     }
     private async Task StopAllSessionsAsync()
     {
+        await CloseLiveCustomizationAsync();
         _liveWallpapers?.StopAll();
         var sessions = _sessions.Values.ToArray();
         _sessions.Clear();

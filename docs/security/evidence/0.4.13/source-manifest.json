@@ -1,0 +1,1076 @@
+[
+  {
+    "path": "scripts/PaneInstaller.iss",
+    "bytes": 8137,
+    "lines": 211,
+    "sha256": "324665e588320775e8934ab5f265b5131f6baed01cb65e7555ed5d7ebd7c5bbd"
+  },
+  {
+    "path": "scripts/PaneInstallerSkin.iss",
+    "bytes": 14208,
+    "lines": 311,
+    "sha256": "f95ba5f856d833a98146304b5d27c543af475ef6cad0478391fd6187b1a927c1"
+  },
+  {
+    "path": "scripts/PaneProgressAssets.cs",
+    "bytes": 1222,
+    "lines": 29,
+    "sha256": "cbe0241aa5a51fd9ff35b73db3e2740d677655969dfb7d5cd7e5433f86893608"
+  },
+  {
+    "path": "scripts/PaneProgressRenderer.cs",
+    "bytes": 4414,
+    "lines": 92,
+    "sha256": "48945bea8fe05a12cda35d2de066029fb048c7fb934669414561d72c3347e2d6"
+  },
+  {
+    "path": "scripts/PaneRemoval.cs",
+    "bytes": 7047,
+    "lines": 183,
+    "sha256": "4b207af3d2d1e1f64bffc8c5aa9896e5ae15a6adb5a3765fbc3c9ecf0ecab146"
+  },
+  {
+    "path": "scripts/PaneSetup.cs",
+    "bytes": 13384,
+    "lines": 265,
+    "sha256": "6271cb61e6f66c3c4fc8555253ed87f4d2a44081513a44dee8274d3f719f93fb"
+  },
+  {
+    "path": "scripts/PaneSetupDownload.cs",
+    "bytes": 1949,
+    "lines": 43,
+    "sha256": "14b276ab1f04cfe680941ece5fb1a261dace23f0eed6e07eced1be9a6b92a0d9"
+  },
+  {
+    "path": "scripts/PaneSetupVisuals.cs",
+    "bytes": 3363,
+    "lines": 82,
+    "sha256": "67e08fec5ebf19eaba1e890a9372850c2f355ce85f3e7b1cf3cf3b02b6200d8d"
+  },
+  {
+    "path": "scripts/build-installer.ps1",
+    "bytes": 2820,
+    "lines": 53,
+    "sha256": "9706482c976e13931752a626c95c113e949deeccb05d004c67e5f3a8e7d365ab"
+  },
+  {
+    "path": "scripts/build-progress-assets.ps1",
+    "bytes": 865,
+    "lines": 17,
+    "sha256": "8331cbce876a5ea0540af2001cead9375e32c9eb103d92459f27611c88f31de1"
+  },
+  {
+    "path": "scripts/clean.ps1",
+    "bytes": 1164,
+    "lines": 28,
+    "sha256": "3070bc21bc106b909b3e655d1e20d38858ec5367f03b03650b32ac9f3f907b15"
+  },
+  {
+    "path": "scripts/release.ps1",
+    "bytes": 19402,
+    "lines": 363,
+    "sha256": "8e833ee6aa22b21aea743434961497474d0d909900c31c35407785ce9a6d2819"
+  },
+  {
+    "path": "src/Wallflow.Core/DisplayGeometry.cs",
+    "bytes": 2424,
+    "lines": 74,
+    "sha256": "34a106fafd46de724fc8c4b231d3c8379a3796a71f7a760b24115bd3df649ec8"
+  },
+  {
+    "path": "src/Wallflow.Core/DisplayVisuals.cs",
+    "bytes": 12592,
+    "lines": 253,
+    "sha256": "6889ac612c2222287c3b62653a499ca320de87a3fb2697cfcd2e80e021559206"
+  },
+  {
+    "path": "src/Wallflow.Core/ImageCatalog.cs",
+    "bytes": 8149,
+    "lines": 210,
+    "sha256": "3a8ca15feea74a3c1ecdcbcde6e77fe055500aebbe1c7986638db8db41e386c7"
+  },
+  {
+    "path": "src/Wallflow.Core/LiveWallpaperOptionsQueue.cs",
+    "bytes": 1797,
+    "lines": 54,
+    "sha256": "d3cc4a7a40ef76ffe4892c0205b78220bd608885f348746c6a57f608542dbcd2"
+  },
+  {
+    "path": "src/Wallflow.Core/Models.cs",
+    "bytes": 2508,
+    "lines": 53,
+    "sha256": "881392f8ee0bc3dbdc80df387e4daab59f66babfabb6a429eba7f79971aa0f04"
+  },
+  {
+    "path": "src/Wallflow.Core/MonitorTopologyLayout.cs",
+    "bytes": 25545,
+    "lines": 508,
+    "sha256": "3c434b3b41102b64987223aa8ebacdfb23b21e5319bde9c8b1bba98d556dd43a"
+  },
+  {
+    "path": "src/Wallflow.Core/PaneStartupOptions.cs",
+    "bytes": 1584,
+    "lines": 36,
+    "sha256": "0d8d18d72b5bcf504955155c717da806ad7f38f8cb16baa2651fe6749edb455a"
+  },
+  {
+    "path": "src/Wallflow.Core/PaneStartupPreferenceStore.cs",
+    "bytes": 2133,
+    "lines": 59,
+    "sha256": "5efb88369b3d551fb472bd8e8e32d1a31a2ec11a37f550955c25b4958e0641d7"
+  },
+  {
+    "path": "src/Wallflow.Core/Services.cs",
+    "bytes": 6021,
+    "lines": 128,
+    "sha256": "27f0dce0149243a4ccb39807cbe3e479dda82997888e008f571ce3a4b92d87f3"
+  },
+  {
+    "path": "src/Wallflow.Core/SetupStateStore.cs",
+    "bytes": 5150,
+    "lines": 120,
+    "sha256": "b3b96b0a80703248e2f84ee94d1805945a695b179a1726467e9495ae9f28a567"
+  },
+  {
+    "path": "src/Wallflow.Core/Setups.cs",
+    "bytes": 34706,
+    "lines": 799,
+    "sha256": "0268c80a2e445877d639c448a31d0e06c7276f3dd20c1f15b67d2c0bef1e1be7"
+  },
+  {
+    "path": "src/Wallflow.Core/SingleInstanceActivationCoordinator.cs",
+    "bytes": 1197,
+    "lines": 45,
+    "sha256": "f8a3e094233a853b1415794e1ba017de1c741baf770eb1217804ef1b8b95eb80"
+  },
+  {
+    "path": "src/Wallflow.Core/SlideshowPolicy.cs",
+    "bytes": 1163,
+    "lines": 26,
+    "sha256": "573eacc2b8acc43693be3d1ade471b3906d060c8c44ea226ffb12f041c50006f"
+  },
+  {
+    "path": "src/Wallflow.Core/Wallflow.Core.csproj",
+    "bytes": 124,
+    "lines": 6,
+    "sha256": "d782f3abb5f953b150d19167d00f4757b9ad4cadc6ca9e25e22122708ebd19d9"
+  },
+  {
+    "path": "src/Wallflow.Core/WallpaperBackgroundColor.cs",
+    "bytes": 721,
+    "lines": 23,
+    "sha256": "5bd7861b9076366397fcb18349057849dfe6c0bc72c4255d1ffc71f59eba2c32"
+  },
+  {
+    "path": "src/Wallflow.Core/WallpaperCacheManager.cs",
+    "bytes": 10418,
+    "lines": 240,
+    "sha256": "6fce1085ba5a94833bf02598593398bc5df25a3b751bcdf07b5a547d7107507e"
+  },
+  {
+    "path": "src/Wallflow.Core/WallpaperLibraryAssignments.cs",
+    "bytes": 2028,
+    "lines": 45,
+    "sha256": "1b13ee7c88f9680a78ef8e987a9ab01f2bbfb5109771f302a297d84bb59a4f16"
+  },
+  {
+    "path": "src/Wallflow.Core/WallpaperLibraryStore.cs",
+    "bytes": 4418,
+    "lines": 86,
+    "sha256": "05a7043d4f734b32beaec25f89c118932e750064a01b7ab08b9e31b86a3137ea"
+  },
+  {
+    "path": "src/Wallflow.Core/WallpaperPreviewLayout.cs",
+    "bytes": 985,
+    "lines": 27,
+    "sha256": "0bd07e001defb3d4b94abaf4432ae26523ff87620cbd21340b876db78457ae08"
+  },
+  {
+    "path": "src/Wallflow.Core/WallpaperRenderCacheKey.cs",
+    "bytes": 552,
+    "lines": 15,
+    "sha256": "d4e6538715271076b785181a6cceda4f98dc4b52b5b1b2accdea4f16d4cfde8a"
+  },
+  {
+    "path": "src/Wallflow.Core/WallpaperTargets.cs",
+    "bytes": 2385,
+    "lines": 61,
+    "sha256": "59b41865fe9c3b48425a2b2a6b2a311e05a66788636f2aca1728665cbdf18675"
+  },
+  {
+    "path": "src/Wallflow/App.xaml",
+    "bytes": 27922,
+    "lines": 343,
+    "sha256": "667a90267e9438c34b570a982921b3e236d578c7338c6e535a4fd51959e4d120"
+  },
+  {
+    "path": "src/Wallflow/App.xaml.cs",
+    "bytes": 1441,
+    "lines": 36,
+    "sha256": "b1e9ec02b87ba8a11f254b84f89e1c1f9df7232ebee71937a3b1353b9ee3c5e6"
+  },
+  {
+    "path": "src/Wallflow/DesktopWallpaperWindow.cs",
+    "bytes": 6567,
+    "lines": 148,
+    "sha256": "e48af64c72019849bb46fcd9988f2c57ee7bac8492fa7705643fb298c11e6e8c"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpaperCatalog.cs",
+    "bytes": 10358,
+    "lines": 194,
+    "sha256": "8cb2ed091be661b9d3648fa126201bcb18ec21b738be318f8b83b0da7add9b27"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpaperGallery.cs",
+    "bytes": 7970,
+    "lines": 154,
+    "sha256": "8381ec7d4e11be6e0192214a2c2a351d2846e45aa8cdf2a30e17099fd3642c41"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpaperImports.cs",
+    "bytes": 20359,
+    "lines": 382,
+    "sha256": "3e4fad06bcb4ddcfe0a43caf6b4b53e39cd41b8c29a7a21b218cc0182b2655db"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpaperService.cs",
+    "bytes": 28985,
+    "lines": 619,
+    "sha256": "8fff711dc315e7ff0377b65cf8f24ab6e9973b36d09f824caba97c4d2c6502d2"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpaperSettingsEditor.cs",
+    "bytes": 20414,
+    "lines": 443,
+    "sha256": "7eefbfa8acb4acd25978290bc756b1b3ac874f42214a772620af9d2e63c22dc0"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpaperStartPolicy.cs",
+    "bytes": 616,
+    "lines": 17,
+    "sha256": "b3ef8da5da87f411dec0a7bae6dcd7c4928fd324daec26921297dcb579b72a50"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/fluids/LivelyProperties.json",
+    "bytes": 8038,
+    "lines": 354,
+    "sha256": "c3f964178b144081e1f068137d215087156ca45e3c8a8a7670ce445a5fa57488"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/fluids/audio.js",
+    "bytes": 2376,
+    "lines": 64,
+    "sha256": "5de6dcdf1e098058c7d28ff7a1d2226af53bc8e72821e3670b028fa56c6431f8"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/fluids/effects.js",
+    "bytes": 7591,
+    "lines": 186,
+    "sha256": "cecccc3276a46da836d12ac29907fc618f0f25a676854bcb75dd95bb9bc74499"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/fluids/engine.js",
+    "bytes": 52628,
+    "lines": 1764,
+    "sha256": "7bc866da08967f7513b098f4882c7d6af36da5742daafdfd6eb96b6726962e00"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/fluids/index.html",
+    "bytes": 1095,
+    "lines": 25,
+    "sha256": "eccd796415400284940a74c0f8fadf64830fc056c5b1648bcea2e39e59c6372b"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/fluids/moods.js",
+    "bytes": 1013,
+    "lines": 23,
+    "sha256": "7106b137a30daa19503c363852fc6c9aca42d87679855043352ba111267e638e"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/fractured/LivelyProperties.json",
+    "bytes": 6274,
+    "lines": 275,
+    "sha256": "a23a718300b18e8a35f272739ca741d7c9dbad9a97b1a889f64622aeb3ee52a3"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/fractured/delaunay.js",
+    "bytes": 8349,
+    "lines": 261,
+    "sha256": "855fb30e13db4f8e4ca89592d06069edf1ae1c69289b8d45d1da85b6578264f0"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/fractured/index.html",
+    "bytes": 757,
+    "lines": 21,
+    "sha256": "df9a6abb04451d1bc2b2ad9556546ff1701847eb3a300f7826d07773f199c089"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/fractured/moods.js",
+    "bytes": 1013,
+    "lines": 23,
+    "sha256": "7106b137a30daa19503c363852fc6c9aca42d87679855043352ba111267e638e"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/fractured/wallpaper.js",
+    "bytes": 13568,
+    "lines": 367,
+    "sha256": "b58c2ac7ad7c0a6ae497687c141cef9d4ba695edb945d4f144426d68101fc927"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/last-train-home-4k/LivelyInfo.json",
+    "bytes": 620,
+    "lines": 15,
+    "sha256": "4ed6ca592def985f7980ce0f0b44ed18592a5d2dc4b1ab0d2d63420cc271794c"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/last-train-home-4k/LivelyProperties.json",
+    "bytes": 4694,
+    "lines": 130,
+    "sha256": "b852f309d96c4849025d7f82400d5afc921791b986c43acfd391f453fba74de5"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/last-train-home-4k/asset-info.json",
+    "bytes": 671,
+    "lines": 24,
+    "sha256": "1642f0b9a098802823767dc9f38ef6d8d9495d29bc2aa7700e115d0ec4443835"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/last-train-home-4k/audio.js",
+    "bytes": 2647,
+    "lines": 54,
+    "sha256": "788a316ac83eac96a628f843560ad80ce86edf38c33296a82af5abe492999e89"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/last-train-home-4k/control-help.json",
+    "bytes": 10772,
+    "lines": 58,
+    "sha256": "9a93d5b49a3166ad2a0f7a6aceaf5e7ae04e463f427a576a7950f74c5238e979"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/last-train-home-4k/engine.js",
+    "bytes": 19565,
+    "lines": 249,
+    "sha256": "228aebde015013619635c77c456e10d4f00070c72e41eb29700915df69fa8868"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/last-train-home-4k/index.html",
+    "bytes": 1937,
+    "lines": 33,
+    "sha256": "eca344210e83955ebf83c4ecfab25dacfe6dcbb266fe647713542affaee54e7e"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/last-train-home-4k/properties.js",
+    "bytes": 19443,
+    "lines": 513,
+    "sha256": "d475d9106aaac61366784b3ef42b5d85e676094e0b0111fede8daf21f7438064"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/last-train-home-4k/rain.js",
+    "bytes": 6993,
+    "lines": 132,
+    "sha256": "2253e0e75e534f84bf982accb608f4117a6c7fb0cd2bdb4f39dfa7e4062611b2"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/last-train-home-4k/scene.frag",
+    "bytes": 12739,
+    "lines": 266,
+    "sha256": "819f72a7b17dd2ae54c9ccd5fef765e203333fc1e15ce0ad343d833b006a3c53"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/last-train-home-4k/shader.js",
+    "bytes": 12767,
+    "lines": 2,
+    "sha256": "2c2d378a33b6350671fecf9eac0f28bbdc75627a45df4fb5dc2c91261e40d63e"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/last-train-home-4k/style.css",
+    "bytes": 3927,
+    "lines": 2,
+    "sha256": "1e377014dcc25ec2b9723165ea91a513f57ffcbe57408b10dbfbccad95fa5262"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/lumen-grove-4k/LivelyInfo.json",
+    "bytes": 549,
+    "lines": 15,
+    "sha256": "10de5129cfe0412b64d31bd60eb486ec0dbb876596eb3319a72c9730a4e3ff94"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/lumen-grove-4k/LivelyProperties.json",
+    "bytes": 4649,
+    "lines": 130,
+    "sha256": "5817945b5484e9971d7661bdc74f7b3da7fa2a7d6d985403e3879077247d8870"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/lumen-grove-4k/asset-info.json",
+    "bytes": 731,
+    "lines": 28,
+    "sha256": "4313f3aff9eb8edf458459ccddb636408e40ea59b064f272272ea7cbd03bbd58"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/lumen-grove-4k/audio.js",
+    "bytes": 2647,
+    "lines": 54,
+    "sha256": "788a316ac83eac96a628f843560ad80ce86edf38c33296a82af5abe492999e89"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/lumen-grove-4k/control-help.json",
+    "bytes": 6863,
+    "lines": 41,
+    "sha256": "8fbdb3472fc39432dd81b100958dacd18c6dbf6ee03bfbe0a982d35f1c428eb8"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/lumen-grove-4k/engine.js",
+    "bytes": 19104,
+    "lines": 250,
+    "sha256": "dbaccc113288d3d933d2cfb3edaf6c52a858a172252d6cacec8cef59921ce57b"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/lumen-grove-4k/index.html",
+    "bytes": 1947,
+    "lines": 33,
+    "sha256": "c716703eb46192bdb04f2a47e49f3019b9c6c8a8363ed6537253eb475c2f15d6"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/lumen-grove-4k/motes.frag",
+    "bytes": 284,
+    "lines": 10,
+    "sha256": "604ec2f1a8eead7a1626e189375a2c5830391533f9fc712db1d30c96f08a802d"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/lumen-grove-4k/motes.js",
+    "bytes": 1268,
+    "lines": 3,
+    "sha256": "a08ba6b9cc1843c0fff6e2b3a5f5186d591dbb33939092ac83f89d09f5efa9d4"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/lumen-grove-4k/motes.vert",
+    "bytes": 918,
+    "lines": 22,
+    "sha256": "ab2e52dd7d745488c7ca985043ba9d34204cf04305734a47cd31c3a454b30a09"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/lumen-grove-4k/properties.js",
+    "bytes": 11254,
+    "lines": 2,
+    "sha256": "50ab37bd9bf9e370bd77e37c83ce5c0623096657a8cf0a4b0abf0756b95796af"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/lumen-grove-4k/scene.frag",
+    "bytes": 2306,
+    "lines": 52,
+    "sha256": "f90807a1589db0180911411302a31298e75a4bcbf8f2e388215d30a76c3caada"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/lumen-grove-4k/shader.js",
+    "bytes": 2334,
+    "lines": 2,
+    "sha256": "0b75e42168675766cbc5b441e0530b1e5782f3844f5b65da825f4a77707f20b1"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/lumen-grove-4k/style.css",
+    "bytes": 3927,
+    "lines": 2,
+    "sha256": "a834b6677d600e6209a2547a06b7b527f026c480e74ac90296a30a63c33d2574"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/midnight-frequency-4k/LivelyInfo.json",
+    "bytes": 644,
+    "lines": 15,
+    "sha256": "64923173fd14532826df428295f983c5ff3e763bfea5da2eaff7c862e249a250"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/midnight-frequency-4k/LivelyProperties.json",
+    "bytes": 4682,
+    "lines": 130,
+    "sha256": "76f281eb7d3e297c37efd0303b2c66c87a89819ebf14b414a53c6e2fb3ae02c9"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/midnight-frequency-4k/asset-info.json",
+    "bytes": 670,
+    "lines": 24,
+    "sha256": "39960979d3533d8418925e9e0994ea801e4ba9a64a756221922e3923903d9592"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/midnight-frequency-4k/audio.js",
+    "bytes": 2647,
+    "lines": 54,
+    "sha256": "788a316ac83eac96a628f843560ad80ce86edf38c33296a82af5abe492999e89"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/midnight-frequency-4k/control-help.json",
+    "bytes": 11391,
+    "lines": 61,
+    "sha256": "a44bb8a4fa3edbd68bdf099473652a4da72a7a17875d183016516bae0ea8f9b8"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/midnight-frequency-4k/engine.js",
+    "bytes": 19751,
+    "lines": 249,
+    "sha256": "bf6d828e8be75215c4d9cfe64de329632d5dbf928f72d39dea6a4fb1fd1778df"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/midnight-frequency-4k/index.html",
+    "bytes": 1948,
+    "lines": 33,
+    "sha256": "41a325718ce986941595c89ba35a66d8f1c4699968b3a3a1299ed0874047575c"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/midnight-frequency-4k/properties.js",
+    "bytes": 20519,
+    "lines": 540,
+    "sha256": "760b6d38a04ce1759cf7b9c5f4e838e13542f782e12637db4588cc5d33e2b83d"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/midnight-frequency-4k/rain.js",
+    "bytes": 6993,
+    "lines": 132,
+    "sha256": "2253e0e75e534f84bf982accb608f4117a6c7fb0cd2bdb4f39dfa7e4062611b2"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/midnight-frequency-4k/scene.frag",
+    "bytes": 13239,
+    "lines": 277,
+    "sha256": "e99e165ba9c6b692cf581580500cace4a40e231103f4de6c8da4ce60ce293987"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/midnight-frequency-4k/shader.js",
+    "bytes": 13267,
+    "lines": 2,
+    "sha256": "d17d5cf6644bd6ae9fb9d5286cc2f8a135be64dfb0887c45cc6f080217209b74"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/midnight-frequency-4k/style.css",
+    "bytes": 3927,
+    "lines": 2,
+    "sha256": "1e377014dcc25ec2b9723165ea91a513f57ffcbe57408b10dbfbccad95fa5262"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/neon-heights-4k/LivelyInfo.json",
+    "bytes": 575,
+    "lines": 15,
+    "sha256": "8a718b9ea7141e9c84c9f0cd9cc6716cabbd0517c308ceaf188612f65e1a07ce"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/neon-heights-4k/LivelyProperties.json",
+    "bytes": 4725,
+    "lines": 130,
+    "sha256": "374b0c3aed949b78b1acc793ed2306cdc075a88ae40d760a29d00003f0b93a38"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/neon-heights-4k/asset-info.json",
+    "bytes": 670,
+    "lines": 24,
+    "sha256": "187a43058ffa7b506fb7171d436242a831bc04f78c266d328fbe7de942253820"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/neon-heights-4k/audio.js",
+    "bytes": 2647,
+    "lines": 54,
+    "sha256": "788a316ac83eac96a628f843560ad80ce86edf38c33296a82af5abe492999e89"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/neon-heights-4k/control-help.json",
+    "bytes": 10855,
+    "lines": 57,
+    "sha256": "e1a6b38275da22020ea237a885bf71fb81dce579fc74e1a8eb688915ab1462be"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/neon-heights-4k/engine.js",
+    "bytes": 19471,
+    "lines": 249,
+    "sha256": "9bbfe581909916c6e248e56162d468372c03236e930ab6ee3ecf6400ed814189"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/neon-heights-4k/index.html",
+    "bytes": 1963,
+    "lines": 33,
+    "sha256": "b93f405b3201a6ef9d5ff9278356899fafddd98b2a353b7eff378ed97e982cd8"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/neon-heights-4k/properties.js",
+    "bytes": 19391,
+    "lines": 504,
+    "sha256": "58d8a5fefd4c4752bf8587f73914e0dcef2eab91064745b1c1442ef2e6512165"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/neon-heights-4k/rain.js",
+    "bytes": 6993,
+    "lines": 132,
+    "sha256": "2253e0e75e534f84bf982accb608f4117a6c7fb0cd2bdb4f39dfa7e4062611b2"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/neon-heights-4k/scene.frag",
+    "bytes": 13799,
+    "lines": 277,
+    "sha256": "8c53dd01afa455c2af8b39c839a64b43c586e20a2b117999596c4d4f34975565"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/neon-heights-4k/shader.js",
+    "bytes": 14103,
+    "lines": 2,
+    "sha256": "db923fe29d68634f056852cbe0d3b647cd02541a865c9f64654a2bb8485dd07c"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/neon-heights-4k/style.css",
+    "bytes": 3926,
+    "lines": 2,
+    "sha256": "d5be19fc49896e22ee43b1d0cbfa2b97e5b664638df3cef5ad942e22d0e02c42"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/neon-heights-4k/user-defaults.json",
+    "bytes": 1173,
+    "lines": 53,
+    "sha256": "6787359e1ccd4a78eb648a68df2771fbe457b04f14497550894708f4896b5343"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/northern-lights-outpost-4k/LivelyInfo.json",
+    "bytes": 614,
+    "lines": 15,
+    "sha256": "8421fa5b8f7c8e69349eec961744d49288c32065c2d4873d87fcec2f9e49718f"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/northern-lights-outpost-4k/LivelyProperties.json",
+    "bytes": 4560,
+    "lines": 130,
+    "sha256": "5749d95e6679bf05756bab414b93fd5da34b6b40a12f7988b6c2390708a765e9"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/northern-lights-outpost-4k/asset-info.json",
+    "bytes": 4051,
+    "lines": 68,
+    "sha256": "51c7c372a49851bcbf58302b59c43cc18747c3e42bcff2041aa1effb5fb7973f"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/northern-lights-outpost-4k/audio.js",
+    "bytes": 2647,
+    "lines": 54,
+    "sha256": "788a316ac83eac96a628f843560ad80ce86edf38c33296a82af5abe492999e89"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/northern-lights-outpost-4k/control-help.json",
+    "bytes": 8157,
+    "lines": 48,
+    "sha256": "f5df5d22e065a23eaea3db3cd0fc896d8e5bc981e361d0f7f505d2cb17797191"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/northern-lights-outpost-4k/engine.js",
+    "bytes": 20988,
+    "lines": 267,
+    "sha256": "b8f9be2690649372353f0a597e9f542e1b9b8e535c3bf453e82d17812c7ce948"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/northern-lights-outpost-4k/help.css",
+    "bytes": 1001,
+    "lines": 8,
+    "sha256": "b44324032f7fba77d9493bf9ec926a8dec3ea5964e6580737ffa2b52707dbd7a"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/northern-lights-outpost-4k/ice.frag",
+    "bytes": 284,
+    "lines": 10,
+    "sha256": "604ec2f1a8eead7a1626e189375a2c5830391533f9fc712db1d30c96f08a802d"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/northern-lights-outpost-4k/ice.js",
+    "bytes": 1254,
+    "lines": 3,
+    "sha256": "222eb4f9605ba818b7c62a176350433963ad6e3270d504709086953e0b996d76"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/northern-lights-outpost-4k/ice.vert",
+    "bytes": 902,
+    "lines": 22,
+    "sha256": "c3736501b28c2a54c78fd12c3b8b5b10cd34e16ea36d81c0228b9ae689ecebaf"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/northern-lights-outpost-4k/index.html",
+    "bytes": 1940,
+    "lines": 33,
+    "sha256": "21b0ccdaea385d92524161aa17d3a54960359035e76b9691c9f44f512c544842"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/northern-lights-outpost-4k/properties.js",
+    "bytes": 13708,
+    "lines": 2,
+    "sha256": "46c3d8c0819e0c36d1881f5f2410731ae163dbce2b9d3815f31967abed39f368"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/northern-lights-outpost-4k/scene.frag",
+    "bytes": 3964,
+    "lines": 80,
+    "sha256": "626dd8d696fe2966a28dfa014802dd22785721fbe2b6d9de6aac11c8e977865a"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/northern-lights-outpost-4k/shader.js",
+    "bytes": 3992,
+    "lines": 2,
+    "sha256": "a2dc2b92b8ab5cd748533d5d8fc8e48d8498ad39ecd489b8ba0d55fc99554b00"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/northern-lights-outpost-4k/style.css",
+    "bytes": 3927,
+    "lines": 2,
+    "sha256": "a834b6677d600e6209a2547a06b7b527f026c480e74ac90296a30a63c33d2574"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/northern-lights-outpost-4k/user-defaults.json",
+    "bytes": 1102,
+    "lines": 48,
+    "sha256": "14024342790fa177831d96f9b22a298432843b3df80d88d849a95c3967bc9d90"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/stormbound-4k/LivelyInfo.json",
+    "bytes": 615,
+    "lines": 15,
+    "sha256": "888ec58520fac493ad3fcba2ead3ae1150de8e0348da00af09bf045755efda38"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/stormbound-4k/LivelyProperties.json",
+    "bytes": 4670,
+    "lines": 130,
+    "sha256": "90addee334b771851c455f706c6633cda4097168feeb6c3718c560374e7b95c3"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/stormbound-4k/asset-info.json",
+    "bytes": 671,
+    "lines": 24,
+    "sha256": "285e1fa45a292e7060e1bd9546c6dbf6ac1db37e305b2aedd32cb2ea9de062c9"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/stormbound-4k/audio.js",
+    "bytes": 2647,
+    "lines": 54,
+    "sha256": "788a316ac83eac96a628f843560ad80ce86edf38c33296a82af5abe492999e89"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/stormbound-4k/control-help.json",
+    "bytes": 9771,
+    "lines": 54,
+    "sha256": "0c9934c7a0879e27ca668aa50481bf27da7ace2e12ed492e07cb86e68d5fae65"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/stormbound-4k/engine.js",
+    "bytes": 19282,
+    "lines": 249,
+    "sha256": "949696b69d64c4d5a0d6c96e74d2fbb5a59fecea09a45c448bce5509d214b190"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/stormbound-4k/index.html",
+    "bytes": 1913,
+    "lines": 33,
+    "sha256": "3954980d1c28492ecbd9924bfe715780e7e6934d28d5e0c5ca65bda380900323"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/stormbound-4k/properties.js",
+    "bytes": 15606,
+    "lines": 2,
+    "sha256": "91a7f7f95ff262228e50d5afe9de8b20f732c7c72ed45e34606fb1289803436a"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/stormbound-4k/rain.js",
+    "bytes": 6993,
+    "lines": 132,
+    "sha256": "2253e0e75e534f84bf982accb608f4117a6c7fb0cd2bdb4f39dfa7e4062611b2"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/stormbound-4k/scene.frag",
+    "bytes": 8397,
+    "lines": 177,
+    "sha256": "c93918c299d958ecfe4c90d00c35b1891c377acc574a4faeddf7b09e99e8176b"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/stormbound-4k/shader.js",
+    "bytes": 8425,
+    "lines": 2,
+    "sha256": "a25973e5dfd61100c5ac8409902d629f7e2fbb735a2196af37b869b9b1edd8b8"
+  },
+  {
+    "path": "src/Wallflow/LiveWallpapers/stormbound-4k/style.css",
+    "bytes": 3927,
+    "lines": 2,
+    "sha256": "1e377014dcc25ec2b9723165ea91a513f57ffcbe57408b10dbfbccad95fa5262"
+  },
+  {
+    "path": "src/Wallflow/LoopbackAudio.cs",
+    "bytes": 14434,
+    "lines": 370,
+    "sha256": "bd7989fc0d9c65d106640a901b26c94408af6577569dfd8ebdd892f2b7348605"
+  },
+  {
+    "path": "src/Wallflow/MainWindow.Appearance.cs",
+    "bytes": 2648,
+    "lines": 69,
+    "sha256": "2f1813c94968ed790366bf9e0a04790d3ea6e8910b68de3618db0fe137340bdc"
+  },
+  {
+    "path": "src/Wallflow/MainWindow.Diagnostics.cs",
+    "bytes": 2853,
+    "lines": 75,
+    "sha256": "808dc4c40ec5cf765bc68f4e03477ca281fd63014c2c713889d2582b033ce5ec"
+  },
+  {
+    "path": "src/Wallflow/MainWindow.LiveWallpaperImports.cs",
+    "bytes": 11496,
+    "lines": 256,
+    "sha256": "0f398a63ce783c4a870eed8b16df223bd2a08def58fda8fc382a0527f81b99ce"
+  },
+  {
+    "path": "src/Wallflow/MainWindow.LiveWallpapers.cs",
+    "bytes": 19986,
+    "lines": 391,
+    "sha256": "7daa438eadeec22bee75b300acc862e1a088858162667fe78f377c3fb2408d44"
+  },
+  {
+    "path": "src/Wallflow/MainWindow.Sizing.cs",
+    "bytes": 2639,
+    "lines": 55,
+    "sha256": "e5648ec2fbc9806409114519d57568a5ad70ce4d789b3538786257179f8f1190"
+  },
+  {
+    "path": "src/Wallflow/MainWindow.WallpaperBackground.cs",
+    "bytes": 2533,
+    "lines": 56,
+    "sha256": "f19afe11f0cd47a333f3316131d67bc9ad2641b530f67728eaa4eac2c4fc9485"
+  },
+  {
+    "path": "src/Wallflow/MainWindow.WallpaperLibrary.cs",
+    "bytes": 4904,
+    "lines": 113,
+    "sha256": "8cc04888f1424881f9fdb29d6e3b60288bd753a27b3db0cf004f6b0268af76e8"
+  },
+  {
+    "path": "src/Wallflow/MainWindow.xaml",
+    "bytes": 19728,
+    "lines": 169,
+    "sha256": "bb1aedfb4e96960857578cd0cb0a03e7a861cffee4da41372bccb36520de7a0a"
+  },
+  {
+    "path": "src/Wallflow/MainWindow.xaml.cs",
+    "bytes": 87893,
+    "lines": 1782,
+    "sha256": "828772c6925de0c28757da22377ae72f2f68fd652cffc7650b6d3afa33287b8a"
+  },
+  {
+    "path": "src/Wallflow/MonitorShellRenderer.cs",
+    "bytes": 16200,
+    "lines": 295,
+    "sha256": "e6dce4eda7f0f5c9ddb0b54a62e7014bbb4e087ac2fa82d5cf719116eb665c9e"
+  },
+  {
+    "path": "src/Wallflow/NativeServices.cs",
+    "bytes": 30111,
+    "lines": 541,
+    "sha256": "159ac9d0da0138ed82ea13ef00ad69da2022ccb68d1ef93e84b9f4d2da08de9c"
+  },
+  {
+    "path": "src/Wallflow/PaneDiagnostics.cs",
+    "bytes": 3508,
+    "lines": 85,
+    "sha256": "f7a12f39ee05657de7078355a10ee12e5f580b69904927193a5e8f852cc9779b"
+  },
+  {
+    "path": "src/Wallflow/PaneInstanceGuard.cs",
+    "bytes": 2958,
+    "lines": 88,
+    "sha256": "67e7da84315dfafe32c3b374cd6b98ab9e12fb7cc1f22f73a48b9645666ac0b0"
+  },
+  {
+    "path": "src/Wallflow/PanePrerequisites.cs",
+    "bytes": 1879,
+    "lines": 43,
+    "sha256": "71586fdb0d3af983aa12833a955493787b95ff51fe50831a9d2495564cc18088"
+  },
+  {
+    "path": "src/Wallflow/PaneRuntimePolicy.cs",
+    "bytes": 2147,
+    "lines": 45,
+    "sha256": "8177661ade33c4a59747b1af39e62cdb5c5b82b222b3dbe1ad3a599d7440a988"
+  },
+  {
+    "path": "src/Wallflow/Program.cs",
+    "bytes": 3331,
+    "lines": 76,
+    "sha256": "0574328576d98781a03730c7777c33800c949ba59cda96a06c7d1c3804f1fa9a"
+  },
+  {
+    "path": "src/Wallflow/Properties/PublishProfiles/win-x64.pubxml",
+    "bytes": 813,
+    "lines": 21,
+    "sha256": "9850c5430a93eb3283a3d70043ad00e74dec7dca63ef60dc6fa6fb4704274911"
+  },
+  {
+    "path": "src/Wallflow/TrayIconService.cs",
+    "bytes": 1749,
+    "lines": 49,
+    "sha256": "c691859be03d955d34aa8fb6048a2b8cade0f65029767d06b40eed8a8904adaa"
+  },
+  {
+    "path": "src/Wallflow/Wallflow.csproj",
+    "bytes": 2630,
+    "lines": 48,
+    "sha256": "464acb8bb25b0e49906a0f5da16746fc1b0d3facf275a3a9b5193be869f00076"
+  },
+  {
+    "path": "src/Wallflow/app.manifest",
+    "bytes": 322,
+    "lines": 2,
+    "sha256": "f7946f1808ace563e75537668a3df20d300f5a2afbddfc8b338fb9c629af5bf4"
+  },
+  {
+    "path": "tests/Wallflow.Core.Tests/CoreTests.cs",
+    "bytes": 2764,
+    "lines": 36,
+    "sha256": "52f0dabf3c64f4361286a244b8a36906303ec211eb9ccdfa02c0697524736d7c"
+  },
+  {
+    "path": "tests/Wallflow.Core.Tests/DisplayGeometryTests.cs",
+    "bytes": 5944,
+    "lines": 152,
+    "sha256": "9d41c0691481a0d3c160d9f33b1f3a0b68b671785a9d79637359de9865622e5c"
+  },
+  {
+    "path": "tests/Wallflow.Core.Tests/DisplayVisualTests.cs",
+    "bytes": 14944,
+    "lines": 377,
+    "sha256": "bab1e77c132cd91fb352167c3536b358eb928b36f4672d75b708a3413161ec5c"
+  },
+  {
+    "path": "tests/Wallflow.Core.Tests/ImageCatalogTests.cs",
+    "bytes": 5514,
+    "lines": 158,
+    "sha256": "b9f380d9a64ceb3cfa1c30a970bc1ae43dacfec262ca9d9ffdda6ad10d44ec64"
+  },
+  {
+    "path": "tests/Wallflow.Core.Tests/LiveWallpaperOptionsQueueTests.cs",
+    "bytes": 3689,
+    "lines": 85,
+    "sha256": "923bb68e877b582541d1b935834935190005a03a81c3ef0fbf5c3c8c49c30304"
+  },
+  {
+    "path": "tests/Wallflow.Core.Tests/LiveWallpaperStartPolicyTests.cs",
+    "bytes": 1195,
+    "lines": 29,
+    "sha256": "0a2c1a803ac4f7f650a23b7ad9a81fb831da46628cbdcfc4114222faa83674f5"
+  },
+  {
+    "path": "tests/Wallflow.Core.Tests/MonitorTopologyFooterTests.cs",
+    "bytes": 4143,
+    "lines": 95,
+    "sha256": "753e81285064c69d6f38e9855ae4f923816907cc27769b4b390692248443f761"
+  },
+  {
+    "path": "tests/Wallflow.Core.Tests/MonitorTopologyLayoutTests.cs",
+    "bytes": 24140,
+    "lines": 477,
+    "sha256": "ad6edee8b3e845e3f547905411d879d5c6c59a08af4bb18c58a00bb90809451b"
+  },
+  {
+    "path": "tests/Wallflow.Core.Tests/PaneRemovalTests.cs",
+    "bytes": 5245,
+    "lines": 128,
+    "sha256": "bec40ff05b2c62b732d275ab7048fc8dd9eedf016b38a5be79777134503d2206"
+  },
+  {
+    "path": "tests/Wallflow.Core.Tests/PaneRuntimePolicyTests.cs",
+    "bytes": 4633,
+    "lines": 91,
+    "sha256": "323b0a66f786847b7e1b1e1c0dfe3db5bdecbce709ca5ff3406c3e98d214fbb6"
+  },
+  {
+    "path": "tests/Wallflow.Core.Tests/PaneSetupDownloadTests.cs",
+    "bytes": 2475,
+    "lines": 61,
+    "sha256": "d1b5d8f0b7f101ecc297bbc3cd2b1cd2e04261ad7bd3cc21f6c97c03da63714e"
+  },
+  {
+    "path": "tests/Wallflow.Core.Tests/PaneStartupOptionsTests.cs",
+    "bytes": 2709,
+    "lines": 68,
+    "sha256": "53b854dc5cc07db470a4f393b3bee0f670ca72f22e3a85bb078669c8d5880d22"
+  },
+  {
+    "path": "tests/Wallflow.Core.Tests/PaneStartupPreferenceStoreTests.cs",
+    "bytes": 3364,
+    "lines": 93,
+    "sha256": "457b1acf75f7987e038a220d3b09e7ca870b29227cd919093322098124d01e94"
+  },
+  {
+    "path": "tests/Wallflow.Core.Tests/SetupTests.cs",
+    "bytes": 44932,
+    "lines": 996,
+    "sha256": "1d04c2a616a11540d6ac63d7c957252eaba47d82339d5d4a9d0907f8c5b87af9"
+  },
+  {
+    "path": "tests/Wallflow.Core.Tests/SingleInstanceActivationCoordinatorTests.cs",
+    "bytes": 1982,
+    "lines": 61,
+    "sha256": "0acf775efbf4c33c4f36dcb6da78a6a491999a76cc6b0f2ebf3a82192dea54eb"
+  },
+  {
+    "path": "tests/Wallflow.Core.Tests/SlideshowResilienceTests.cs",
+    "bytes": 8737,
+    "lines": 221,
+    "sha256": "3982e09addb7a9ea025cc2e422426890727c2b85958988883a7d06bde6275d32"
+  },
+  {
+    "path": "tests/Wallflow.Core.Tests/Wallflow.Core.Tests.csproj",
+    "bytes": 822,
+    "lines": 2,
+    "sha256": "99a9ba3ce8bf6d4f40772dc1740f4d82689dce0e08b501bacd76aed7bce83f5d"
+  },
+  {
+    "path": "tests/Wallflow.Core.Tests/WallpaperBackgroundColorTests.cs",
+    "bytes": 1699,
+    "lines": 50,
+    "sha256": "e2d4635874c9eb0487b775fb5eab3b82b513b80b392da4a72618c54e9b9907bc"
+  },
+  {
+    "path": "tests/Wallflow.Core.Tests/WallpaperCacheManagerTests.cs",
+    "bytes": 8501,
+    "lines": 209,
+    "sha256": "c96853ceef4ef6f7b6925c973ab6836cefe8a500ce35bea5cf875e9000b36b30"
+  },
+  {
+    "path": "tests/Wallflow.Core.Tests/WallpaperLibraryTests.cs",
+    "bytes": 9098,
+    "lines": 188,
+    "sha256": "266d721eb05fc862d4c17f66fa1feb928b651979057365c82c978c270e4e6ae8"
+  },
+  {
+    "path": "tests/Wallflow.Core.Tests/WallpaperPreviewLayoutTests.cs",
+    "bytes": 3910,
+    "lines": 112,
+    "sha256": "47cef6a9c9b5f3663a773e5564ad6188f0c036c9953547760c2a6c024135c8aa"
+  },
+  {
+    "path": "tests/Wallflow.Core.Tests/WallpaperTargetTests.cs",
+    "bytes": 4726,
+    "lines": 125,
+    "sha256": "3593d070c9b7ebedc76ccb33e7e6a5869b89166635df93f2b26f5cb841a75470"
+  },
+  {
+    "path": "tests/Wallflow.Live.Tests/Probe.cs",
+    "bytes": 6884,
+    "lines": 138,
+    "sha256": "922ee53eca203fbd06f6504eb2d83c9b85ef2b35ec663687edd111e1513232de"
+  },
+  {
+    "path": "tests/Wallflow.Live.Tests/outpost-clock.cjs",
+    "bytes": 3830,
+    "lines": 70,
+    "sha256": "b56cd9229debbbbb4343a8afba5b7366af647c115c7c2889210fdfe731a2c8db"
+  },
+  {
+    "path": "tests/Wallflow.Setup.Tests/VisualProbe.cs",
+    "bytes": 1380,
+    "lines": 36,
+    "sha256": "bd85139dc5890ce8887a8e7ad7a4b40555342431801669043c35b1505ecccab8"
+  },
+  {
+    "path": "tests/Wallflow.Shutdown.Tests/Probe.cs",
+    "bytes": 2932,
+    "lines": 60,
+    "sha256": "c1d708ca0f325eb2a490a163830d71ba9b580b05997a9ffd4dfbdd5d04a94c23"
+  }
+]

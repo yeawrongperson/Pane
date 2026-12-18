@@ -146,15 +146,11 @@ function livelyPropertyListener(name, val) {
       }
       break;
     case "bgImgChk":
-      config.TRANSPARENT = val;
+      // Older saved profiles may reference the removed stock-photo backgrounds.
+      config.TRANSPARENT = false;
       break;
     case "imgSelect":
-      if (typeof val === "string") {
-        const filename = val.split(/[\\/]/).pop();
-        document.body.style.backgroundImage = 'url("wallpapers/' + encodeURIComponent(filename) + '")';
-      } else {
-        document.body.style.backgroundImage = "";
-      }
+      document.body.style.backgroundImage = "";
       break;
   }
 }

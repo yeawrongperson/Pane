@@ -1,0 +1,67 @@
+{
+  "native_4k": true,
+  "provider": "FLUX Studio",
+  "source_dimensions": [
+    3840,
+    2160
+  ],
+  "packaged_dimensions": [
+    3840,
+    2160
+  ],
+  "source_sha256": "e31e32181257073e56f9e823ee069ab2ca49518b6ff472ba1ff576b7d49c52cc",
+  "method": "One new complete native UHD scene, preserved losslessly. Sky and reflected water have independent coordinate deformations and clocks. One final sample; no second image, skyline mask or image subtraction.",
+  "emission_channels": {
+    "red": "Soft safe interior water motion envelope ONLY",
+    "green": "New warm cabin lights",
+    "blue": "New cyan roof trim"
+  },
+  "sky_motion_ends_at_y": 0.53,
+  "reflection_controls": [
+    "reflectionMotion",
+    "reflectionSpeed",
+    "reflectionShimmer"
+  ],
+  "snow_capacity": 640,
+  "generation": {
+    "run": {
+      "id": "e53107ff-8d52-44e0-8dcd-1f64fb7a8b7a",
+      "boardId": "f2b63132-16b4-524f-a105-e6acaf2ddc18",
+      "modelId": "flux-3.1-image",
+      "status": "done",
+      "prompt": "Create a completely new coherent cinematic Arctic night landscape photograph, native 4K landscape 16:9. A VAST OPEN LAKE is the visual centerpiece in the lower half, stretching far into the distance under a huge aurora sky. Low modest snow-covered mountains form a long distant horizon at about 61 percent down the picture, with all peaks and modest framing tree tips below 54 percent down. A small cozy timber research cabin occupies the bottom right, on a snowy bank. Three glowing amber windows, a small porch lantern, a short wooden porch with two straight continuous posts and steps. A subtle thin cyan light traces its roof eaves. A tiny simple empty timber dock beside the cabin reaches only a little way into the lake at the right edge. The lake's broad unobstructed dark still-water interior fills the center and left from 66 percent to 91 percent down, with clear gorgeous long emerald, turquoise and violet northern-lights reflections. Only the extreme foreground and far edges have pale snow or small thin ice rims. Keep the open lake spacious and clean, with soft subtle natural horizontal water ripples rather than busy intersecting ice fractures. Warm golden cabin reflections stay localized near the right bank. Deep midnight navy sky fills the upper 60 percent with broad graceful natural emerald and turquoise aurora curtains, restrained violet above, delicate silky vertical filaments and gently curved folds. Fine sparse crisp stars. The upper sky is completely open, free of tall objects. The sky, cabin, mountains, foreground, lake and reflections are photographed together as a SINGLE unified coherent composition and perspective. Clear natural mountain outlines and fine spruce silhouettes, no competing mountain silhouettes. Rich blue moonlight reveals snow and timber textures; inviting warm cabin contrast. Peaceful isolated vastness, premium clean sharp photographic realism and smooth gradients. Balanced exposure with restrained glow and visible shadow detail. Beautiful timeless calm wallpaper, stationary camera at the snowy lakeshore.",
+      "parameters": {
+        "mode": "quality",
+        "width": 3840,
+        "height": 2160,
+        "grounding": false,
+        "aspectRatio": "auto",
+        "safetyTolerance": 3
+      },
+      "parentRunId": null,
+      "inputs": [],
+      "estimatedCredits": 9.75,
+      "estimateIsMaximum": false,
+      "createdVia": "mcp",
+      "outputsExpected": 1,
+      "errors": [],
+      "createdAt": "2026-12-18T02:47:38.425997+00:00",
+      "updatedAt": "2026-12-18T02:47:52.599+00:00"
+    },
+    "files": [
+      {
+        "assetId": "17764a62-839c-4f76-a576-54eaa4461bd2",
+        "kind": "image",
+        "contentType": "image/jpeg",
+        "expiresAt": "2026-12-18T03:47:52.707Z",
+        "width": 3840,
+        "height": 2160,
+        "durationMs": null
+      }
+    ],
+    "libraryUrl": "https://flux.bfl.ai/studio/library",
+    "chargedCredits": 9.75,
+    "chargedSoFar": 9.75,
+    "reopenableCredits": {}
+  }
+}

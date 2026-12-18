@@ -55,6 +55,32 @@ public sealed class PaneRuntimePolicyTests
     }
 
     [DataTestMethod]
+    [DataRow("159.0.4402.55", true)]
+    [DataRow("131.0.2903.40", true)]
+    [DataRow("131.0.2903.39", false)]
+    [DataRow("90.0.818.66", false)]
+    [DataRow(null, false)]
+    [DataRow("not-a-version", false)]
+    public void Webview_already_installed_for_system_requires_a_compatible_registered_runtime(string? installed, bool success)
+        => Assert.AreEqual(success, PaneRuntimePolicy.CompletedSuccessfully(
+            PaneRuntimePolicy.WebView2AlreadyInstalledForSystem, PaneRuntimePolicy.WebView2AlreadyInstalled,
+            installed, PaneRuntimePolicy.MinimumWebView2));
+
+    [TestMethod]
+    public void System_installed_webview_result_triggers_fallback_detection_but_is_not_a_vc_success_code()
+    {
+        Assert.IsTrue(PaneRuntimePolicy.IsAlreadyInstalledResult(
+            PaneRuntimePolicy.WebView2AlreadyInstalledForSystem, PaneRuntimePolicy.WebView2AlreadyInstalled));
+        Assert.IsFalse(PaneRuntimePolicy.CompletedSuccessfully(PaneRuntimePolicy.WebView2AlreadyInstalledForSystem,
+            PaneRuntimePolicy.VisualCppAlreadyInstalled, "14.52.37025.0", PaneRuntimePolicy.MinimumVisualCpp));
+        Assert.IsFalse(PaneRuntimePolicy.CompletedSuccessfully(unchecked((int)0x80070005),
+            PaneRuntimePolicy.WebView2AlreadyInstalled, "159.0.4402.55", PaneRuntimePolicy.MinimumWebView2));
+        Assert.IsFalse(PaneRuntimePolicy.CompletedSuccessfully(1603,
+            PaneRuntimePolicy.WebView2AlreadyInstalled, "159.0.4402.55", PaneRuntimePolicy.MinimumWebView2));
+        Assert.IsFalse(PaneRuntimePolicy.RequiresRestart(PaneRuntimePolicy.WebView2AlreadyInstalledForSystem));
+    }
+
+    [DataTestMethod]
     [DataRow(3010, true)]
     [DataRow(1641, true)]
     [DataRow(0, false)]

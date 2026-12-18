@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Wallflow.Core;
 
 namespace Wallflow;
 
@@ -13,6 +14,8 @@ internal sealed record LiveWallpaperPreset(string Id, string Title, string Descr
     public string? Link { get; init; }
     public string? MediaFile { get; init; }
     public bool AudioEnabled { get; init; } = true;
+    public string? Credits { get; init; }
+    public string? CreditsUrl { get; init; }
     public string Host => $"{Id}.pane-wallpaper.invalid";
     public string Url => Source == LiveWallpaperSource.Website ? Link!
         : $"https://{Host}/{string.Join("/", EntryFile.Split('/').Select(Uri.EscapeDataString))}";
@@ -28,20 +31,71 @@ internal sealed class LiveWallpaperCatalog(string settingsDirectory)
     private const string ResourcePrefix = "Pane.Live/";
     private string? _directory;
     private IReadOnlyList<LiveWallpaperPreset> _imported = [];
+    public WallpaperLibraryStore Library { get; } = new(settingsDirectory);
     public LiveWallpaperImports Imports { get; } = new(settingsDirectory);
 
     public static IReadOnlyList<LiveWallpaperPreset> Presets { get; } =
     [
-        new("neon-heights", "Neon Heights", "Rain on the glass and apartment lights that follow the bass."),
-        new("fluids", "Fluids Bass Plus", "Colorful ribbons of ink move and spread with your music."),
-        new("fractured", "Fractured", "Drifting lights and audio-reactive facets from Triangles & Light Plus 2.")
+        new("northern-lights-outpost-4k", "Northern Lights Outpost 4K", "An open Arctic lake with independently moving aurora reflections, drifting snow and music-driven cabin lighting."),
+        new("fluids", "Fluids Bass Plus", "Music-driven ink. Adapted from Pavel Dobryakov's WebGL Fluid Simulation and rocksdanister's Lively version.")
+        {
+            Credits = "WebGL Fluid Simulation by Pavel Dobryakov; Lively adaptation by rocksdanister. MIT license.",
+            CreditsUrl = "https://github.com/PavelDoGreat/WebGL-Fluid-Simulation"
+        },
+        new("fractured", "Fractured", "Audio-reactive facets based on Maksim Surguy's Triangles. MIT license.")
+        {
+            Credits = "Based on Triangles and Delaunay code by Maksim Surguy. MIT license.",
+            CreditsUrl = "https://codepen.io/msurguy/pen/sbIio"
+        },
+        new("neon-heights-4k", "Neon Heights 4K", "A high-rise apartment above a neon city, with moving rain and music-driven window lights."),
+        new("last-train-home-4k", "Last Train Home 4K", "A quiet station at night, with shelter lights and reflections that follow your music."),
+        new("lumen-grove-4k", "Lumen Grove 4K", "A glowing forest with drifting spores and plants that gently respond to music."),
+        new("midnight-frequency-4k", "Midnight Frequency 4K", "A neon record shop beside the canal, with rain and music-driven lights."),
+        new("stormbound-4k", "Stormbound 4K", "A forest cabin in the rain, with warm windows, a porch lantern and wet reflections.")
     ];
 
-    public IReadOnlyList<LiveWallpaperPreset> All => [.. Presets, .. _imported];
+    public IReadOnlyList<LiveWallpaperPreset> All
+    {
+        get
+        {
+            var hidden = Library.HiddenBuiltIns().ToHashSet(StringComparer.Ordinal);
+            return [.. Presets.Where(preset => !hidden.Contains(preset.Id)), .. _imported];
+        }
+    }
+
+    public IEnumerable<LiveWallpaperPreset> LegacyOutposts()
+    {
+        foreach (var preset in _imported.Where(preset => preset.Source == LiveWallpaperSource.Html &&
+            (preset.Title.StartsWith("Northern Lights Outpost v1.5", StringComparison.OrdinalIgnoreCase) ||
+             preset.Title.StartsWith("Northern Lights Outpost v1.6", StringComparison.OrdinalIgnoreCase))))
+        {
+            var scene = PathFor(preset, Path.Combine(Path.GetDirectoryName(preset.EntryFile) ?? "", "scene.webp"));
+            if (!File.Exists(scene)) continue;
+            using var stream = File.OpenRead(scene);
+            var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream)).ToLowerInvariant();
+            if (hash is "fa2f5e3df03a429ae80d21976a4e0b62530c5ca76d10efc32c525ea2f8251dde" or
+                "171248d51c8ebb5bfd4ff1be404838b012b0dd9e0cc574e46af55b67c6a8f9a0")
+                yield return preset;
+        }
+    }
+
+    public void Remove(LiveWallpaperPreset preset)
+    {
+        if (preset.Source == LiveWallpaperSource.BuiltIn) Library.HideBuiltIn(preset.Id);
+        else Library.ArchiveImport(preset.Id);
+        ReloadImports();
+    }
+
+    public void RestoreRemoved()
+    {
+        try { Library.RestoreAll(); }
+        finally { ReloadImports(); }
+    }
 
     public void ReloadImports() => _imported = Imports.Load();
 
-    public LiveWallpaperPreset? Find(string? id) => Presets.FirstOrDefault(preset => preset.Id == id)
+    public LiveWallpaperPreset? Find(string? id) => Presets.FirstOrDefault(preset => preset.Id ==
+            (id == "neon-heights" ? "neon-heights-4k" : id))
         ?? _imported.FirstOrDefault(preset => preset.Id == id);
 
     public string PathFor(LiveWallpaperPreset preset, string file = "")

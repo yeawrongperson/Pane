@@ -1,0 +1,6 @@
+<Project>
+  <Target Name="UsePaneSwitchingProbe" BeforeTargets="CoreCompile" Condition="'$(MSBuildProjectName)' == 'Wallflow'">
+    <ItemGroup><Compile Include="$(MSBuildThisFileDirectory)Probe.cs" /></ItemGroup>
+    <PropertyGroup><StartupObject>Wallflow.LiveSwitchingProbe</StartupObject></PropertyGroup>
+  </Target>
+</Project>

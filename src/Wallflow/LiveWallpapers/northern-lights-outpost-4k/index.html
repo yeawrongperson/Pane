@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Northern Lights Outpost 4K</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <img id="fallback" src="scene.webp" alt="Warm arctic outpost beside a frozen lake beneath emerald and violet auroras">
+  <canvas id="scene" aria-label="Audio reactive northern lights wallpaper"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+  <div id="motionPreview" role="status" hidden></div>
+  <p id="error" role="status" hidden></p>
+  <div id="studio" hidden>
+    <header class="masthead"><div><span class="eyebrow">A LIVE WALLPAPER FOR LIVELY</span><h1>Northern Lights Outpost<span>.</span></h1><p>A little warmth beneath an endless sky.</p></div><button id="hideControls" title="Hide preview controls">Hide controls ↗</button></header>
+    <aside id="panel" aria-label="Wallpaper controls">
+      <div class="panelHead"><span class="pill"><i></i> NORTHERN LIGHTS / 01</span><h2>Settle into the quiet.</h2><p>These controls are also available in Lively’s Customize menu.</p></div>
+      <div id="controls"></div>
+      <footer class="panelFoot"><div class="signal"><span id="audioStatus">Waiting for Lively audio</span><span id="audioValue">0%</span></div><div class="meter"><i id="audioMeter"></i></div><p>In a normal browser, use Test lighting. System audio arrives automatically inside Lively.</p><button id="resetPreview">Reset preview settings</button></footer>
+    </aside>
+    <div class="caption"><span>UNDER THE AURORA.</span><span>Light follows sound.</span></div>
+  </div>
+  <button id="showControls" hidden>Show controls</button>
+  <script src="properties.js"></script>
+  <script src="audio.js"></script>
+  <script src="shader.js"></script>
+  <script src="ice.js"></script>
+  <script src="engine.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "AppVersion": "2.0.7.4",
+  "Title": "Lumen Grove v1.2 - 4K",
+  "Thumbnail": "thumbnail.jpg",
+  "Preview": null,
+  "Desc": "About 104 drifting glow spores by default, with a 160-spore capacity and efficient point rendering. Native 4K artwork rebuilt from a 5456 x 3072 FLUX render.",
+  "Author": "Matt / Zeigler Studios",
+  "License": "Original generated artwork and custom source. See README.md.",
+  "Contact": null,
+  "Type": 1,
+  "Arguments": "--audio --pause-event true",
+  "FileName": "index.html",
+  "IsAbsolutePath": false
+}

@@ -37,6 +37,7 @@ public sealed class MonitorWallpaperProfile
     public string? StaticImagePath { get; set; }
     public string? SlideshowFolderPath { get; set; }
     public string? LiveWallpaperId { get; set; }
+    public bool LiveWallpaperStopped { get; set; }
     public Dictionary<string, Dictionary<string, JsonElement>> LiveWallpaperSettings { get; set; } = [];
     public TimeSpan SlideshowInterval { get; set; } = SlideshowPolicy.DefaultInterval;
     public bool ShuffleEnabled { get; set; } = true;

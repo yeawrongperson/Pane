@@ -12,19 +12,26 @@ internal sealed class LiveWallpaperService
 {
     private readonly LiveWallpaperCatalog _catalog;
     private readonly string _browserData;
+    private readonly Func<string, Rectangle?> _findDisplay;
+    private readonly Func<DesktopWallpaperWindow.DesktopLayer> _findLayer;
     private readonly DispatcherQueueTimer _timer;
     private readonly Dictionary<string, Assignment> _playing = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, CancellationTokenSource> _pending = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, LiveWallpaperPreset> _pendingPresets = new(StringComparer.OrdinalIgnoreCase);
     private Task<CoreWebView2Environment>? _environment;
+    private readonly SemaphoreSlim _rendererGate = new(1, 1);
     private LoopbackAudio? _audio;
     private long _nextDesktopCheck;
     private string? _outputId;
     private bool _desktopForeground;
 
-    public LiveWallpaperService(LiveWallpaperCatalog catalog, string settingsDirectory, DispatcherQueue dispatcher, string? outputId)
+    public LiveWallpaperService(LiveWallpaperCatalog catalog, string settingsDirectory, DispatcherQueue dispatcher, string? outputId,
+        Func<string, Rectangle?>? findDisplay = null, Func<DesktopWallpaperWindow.DesktopLayer>? findLayer = null)
     {
         _catalog = catalog;
         _browserData = Path.Combine(settingsDirectory, "LiveWallpaperWebView2");
+        _findDisplay = findDisplay ?? FindDisplay;
+        _findLayer = findLayer ?? DesktopWallpaperWindow.FindLayer;
         _outputId = outputId;
         _timer = dispatcher.CreateTimer();
         _timer.Interval = TimeSpan.FromMilliseconds(40);
@@ -36,10 +43,24 @@ internal sealed class LiveWallpaperService
         CancelPending(monitor.Id);
         using var pending = CancellationTokenSource.CreateLinkedTokenSource(token);
         _pending[monitor.Id] = pending;
+        _pendingPresets[monitor.Id] = preset;
         var assignment = new Assignment(monitor, preset, values is null ? [] : new(values));
+        var entered = false;
         try
         {
-            var bounds = FindDisplay(monitor.DeviceName) ?? throw new InvalidOperationException("This display is disconnected.");
+            var bounds = _findDisplay(monitor.DeviceName) ?? throw new InvalidOperationException("This display is disconnected.");
+            // Check the package before releasing the current scene. Serialize controller
+            // creation so a cancelled start finishes cleaning up before its replacement.
+            _ = _catalog.PathFor(preset);
+            await _rendererGate.WaitAsync(pending.Token);
+            entered = true;
+            pending.Token.ThrowIfCancellationRequested();
+            if (_playing.TryGetValue(monitor.Id, out var previous))
+            {
+                PaneDiagnostics.Record($"Releasing {previous.Preset.Id} before starting {preset.Id}.");
+                previous.CloseView();
+                if (!_playing.Values.Any(item => item.View is not null && item.UsesAudio)) StopCapture();
+            }
             await OpenAsync(assignment, bounds, pending.Token);
             pending.Token.ThrowIfCancellationRequested();
             if (_playing.Remove(monitor.Id, out var old)) old.Dispose();
@@ -54,7 +75,12 @@ internal sealed class LiveWallpaperService
         }
         finally
         {
-            if (_pending.TryGetValue(monitor.Id, out var current) && current == pending) _pending.Remove(monitor.Id);
+            if (entered) _rendererGate.Release();
+            if (_pending.TryGetValue(monitor.Id, out var current) && current == pending)
+            {
+                _pending.Remove(monitor.Id);
+                _pendingPresets.Remove(monitor.Id);
+            }
         }
     }
 
@@ -93,6 +119,7 @@ internal sealed class LiveWallpaperService
     {
         foreach (var pending in _pending.Values) pending.Cancel();
         _pending.Clear();
+        _pendingPresets.Clear();
         foreach (var assignment in _playing.Values) assignment.Dispose();
         _playing.Clear();
         _timer.Stop();
@@ -101,16 +128,36 @@ internal sealed class LiveWallpaperService
 
     private void CancelPending(string monitorId)
     {
+        _pendingPresets.Remove(monitorId);
         if (_pending.Remove(monitorId, out var pending)) pending.Cancel();
     }
 
+    public void StopWallpaper(string wallpaperId)
+    {
+        var monitors = _playing.Where(pair => pair.Value.Preset.Id == wallpaperId).Select(pair => pair.Key)
+            .Concat(_pendingPresets.Where(pair => pair.Value.Id == wallpaperId).Select(pair => pair.Key)).Distinct().ToArray();
+        foreach (var monitor in monitors) Stop(monitor);
+    }
+
     public bool IsPlaying(string monitorId) => _playing.ContainsKey(monitorId) || _pending.ContainsKey(monitorId);
+
+    public bool IsPlaying(string monitorId, LiveWallpaperPreset preset)
+        => _playing.TryGetValue(monitorId, out var assignment) && assignment.Preset == preset;
+
+    public PlaybackSnapshot? CapturePlayback(string monitorId)
+        => _playing.TryGetValue(monitorId, out var assignment)
+            ? new(assignment.Monitor, assignment.Preset, new Dictionary<string, JsonElement>(assignment.Values), assignment.Id) : null;
+
+    public bool IsCurrentPlayback(PlaybackSnapshot snapshot)
+        => !_pending.ContainsKey(snapshot.Monitor.Id) && _playing.TryGetValue(snapshot.Monitor.Id, out var assignment) && assignment.Id == snapshot.Id;
+
+    internal sealed record PlaybackSnapshot(MonitorInfo Monitor, LiveWallpaperPreset Preset, IReadOnlyDictionary<string, JsonElement> Values, Guid Id);
 
     public async Task CheckReadinessAsync()
     {
         PaneDiagnostics.Record("Checking live wallpaper support.");
         await EnvironmentAsync().WaitAsync(TimeSpan.FromSeconds(15));
-        var layer = DesktopWallpaperWindow.FindLayer();
+        var layer = _findLayer();
         PaneDiagnostics.Record(layer.Raised ? "Windows raised desktop layer is ready." : "Windows desktop wallpaper layer is ready.");
     }
 
@@ -138,7 +185,7 @@ internal sealed class LiveWallpaperService
         catch (WebView2RuntimeNotFoundException exception)
         {
             PaneDiagnostics.Failure("Finding WebView2", exception);
-            throw new InvalidOperationException("Live wallpapers need the Microsoft Edge WebView2 Runtime. Run Pane Setup.exe from the same folder as Pane.", exception);
+            throw new InvalidOperationException("Live wallpapers need the Microsoft Edge WebView2 Runtime. Run Pane Runtime Setup.exe from the same folder as Pane.", exception);
         }
         catch (UnauthorizedAccessException exception)
         {
@@ -154,11 +201,30 @@ internal sealed class LiveWallpaperService
 
     private async Task OpenAsync(Assignment assignment, Rectangle bounds, CancellationToken token)
     {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                await OpenRendererAsync(assignment, bounds, token);
+                return;
+            }
+            catch (Exception exception) when (LiveWallpaperStartPolicy.ShouldRetry(exception, attempt))
+            {
+                token.ThrowIfCancellationRequested();
+                PaneDiagnostics.Record($"WebView2 is still changing state; retrying {assignment.Preset.Id} with a new environment (attempt {attempt + 2}).");
+                _environment = null;
+                await Task.Delay(250 * (attempt + 1), token);
+            }
+        }
+    }
+
+    private async Task OpenRendererAsync(Assignment assignment, Rectangle bounds, CancellationToken token)
+    {
         var environment = await EnvironmentAsync().WaitAsync(TimeSpan.FromSeconds(15), token);
         token.ThrowIfCancellationRequested();
         var path = _catalog.PathFor(assignment.Preset);
         DesktopWallpaperWindow window;
-        try { window = new DesktopWallpaperWindow(DesktopWallpaperWindow.FindLayer()); }
+        try { window = new DesktopWallpaperWindow(_findLayer()); }
         catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception)
         {
             PaneDiagnostics.Failure("Preparing the Explorer wallpaper layer", exception);
@@ -169,6 +235,7 @@ internal sealed class LiveWallpaperService
         {
             PaneDiagnostics.Record($"Starting {assignment.Preset.Source} wallpaper at {bounds.Width} × {bounds.Height}.");
             await view.OpenAsync(environment, assignment.Preset, path, bounds, assignment.Values, token);
+            token.ThrowIfCancellationRequested();
             PaneDiagnostics.Record("Wallpaper renderer is ready and attached to the desktop.");
             assignment.View = view;
             if (assignment.Preset.ThumbnailFile == LiveWallpaperImports.PreviewFile &&
@@ -223,7 +290,9 @@ internal sealed class LiveWallpaperService
         var needsAudio = false;
         foreach (var assignment in _playing.Values)
         {
-            var bounds = FindDisplay(assignment.Monitor.DeviceName);
+            // A replacement owns this display until it either commits or fails.
+            if (_pending.ContainsKey(assignment.Monitor.Id)) continue;
+            var bounds = _findDisplay(assignment.Monitor.DeviceName);
             if (bounds is null)
             {
                 assignment.CloseView();
@@ -257,13 +326,27 @@ internal sealed class LiveWallpaperService
     private async Task RestoreAsync(Assignment assignment, Rectangle bounds)
     {
         assignment.Reopening = true;
-        try { await OpenAsync(assignment, bounds, assignment.Lifetime.Token); }
+        // Capture the token before the first await; Stop can dispose the assignment.
+        var token = assignment.Lifetime.Token;
+        var entered = false;
+        try
+        {
+            await _rendererGate.WaitAsync(token);
+            entered = true;
+            token.ThrowIfCancellationRequested();
+            if (_pending.ContainsKey(assignment.Monitor.Id) || assignment.View is not null) return;
+            await OpenAsync(assignment, bounds, token);
+        }
         catch (Exception exception) when (exception is COMException or System.ComponentModel.Win32Exception or
             InvalidOperationException or IOException or UnauthorizedAccessException or OperationCanceledException or TimeoutException)
         {
             assignment.NextRetry = Environment.TickCount64 + 4000;
         }
-        finally { assignment.Reopening = false; }
+        finally
+        {
+            if (entered) _rendererGate.Release();
+            assignment.Reopening = false;
+        }
     }
 
     private void StopCapture()
@@ -277,6 +360,7 @@ internal sealed class LiveWallpaperService
 
     private sealed class Assignment(MonitorInfo monitor, LiveWallpaperPreset preset, Dictionary<string, JsonElement> values) : IDisposable
     {
+        public Guid Id { get; } = Guid.NewGuid();
         public MonitorInfo Monitor { get; } = monitor;
         public LiveWallpaperPreset Preset { get; } = preset;
         public Dictionary<string, JsonElement> Values { get; set; } = values;
@@ -326,12 +410,14 @@ internal sealed class LiveWallpaperService
         public async Task OpenAsync(CoreWebView2Environment environment, LiveWallpaperPreset preset, string path, Rectangle bounds,
             IReadOnlyDictionary<string, JsonElement> options, CancellationToken token)
         {
+            token.ThrowIfCancellationRequested();
             // Keep the renderer visible during navigation and position it offscreen until the scene is ready.
             var stagingBounds = new Rectangle(Forms.SystemInformation.VirtualScreen.Left - bounds.Width - 16,
                 bounds.Top, bounds.Width, bounds.Height);
             window.Place(stagingBounds);
             window.Show();
             _source = preset.Source;
+            PaneDiagnostics.Record($"Creating WebView2 controller for {preset.Id}.");
             if (preset.IsWebsite)
             {
                 var profile = environment.CreateCoreWebView2ControllerOptions();
@@ -341,6 +427,7 @@ internal sealed class LiveWallpaperService
             }
             else _controller = await environment.CreateCoreWebView2ControllerAsync(window.Handle);
             token.ThrowIfCancellationRequested();
+            PaneDiagnostics.Record($"Configuring WebView2 controller for {preset.Id}.");
             _controller.IsVisible = true;
             _controller.AllowExternalDrop = false;
             Place(stagingBounds);
@@ -392,6 +479,7 @@ internal sealed class LiveWallpaperService
             web.NavigationCompleted += onLoaded;
             try
             {
+                PaneDiagnostics.Record($"Navigating wallpaper {preset.Id}.");
                 web.Navigate(preset.Url);
                 var navigation = await loaded.Task.WaitAsync(TimeSpan.FromSeconds(15), token);
                 if (!navigation.IsSuccess)
@@ -519,7 +607,7 @@ internal sealed class LiveWallpaperService
         {
             _web = null;
             try { _controller?.Close(); }
-            catch (COMException) { }
+            catch (Exception exception) when (exception is COMException or InvalidOperationException) { }
             finally
             {
                 _controller = null;

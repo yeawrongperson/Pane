@@ -11,6 +11,38 @@ public sealed class SetupTests
     private static readonly MonitorInfo MonitorB = new("monitor-b", "DISPLAY2", "Display 2", 1920, 0, 2560, 1440, false);
 
     [TestMethod]
+    public async Task Stopped_live_wallpaper_keeps_its_mode_selection_and_settings_after_saving_and_cloning()
+    {
+        using var area = new SetupStateStoreTests.SetupStoreArea();
+        var profile = Profile(MonitorA);
+        profile.Mode = WallpaperMode.Live;
+        profile.LiveWallpaperId = "fluids";
+        profile.LiveWallpaperStopped = true;
+        profile.LiveWallpaperSettings["fluids"] = new() { ["audioReact"] = JsonSerializer.SerializeToElement(false) };
+        await area.Store.SaveAsync(SetupManager.CreateInitialState("Stopped", [profile]));
+
+        var loaded = await area.Store.LoadOrCreateAsync();
+        var manager = new SetupManager(loaded.State);
+        var restored = manager.ActiveSetup.MonitorProfiles.Single();
+        Assert.AreEqual(WallpaperMode.Live, restored.Mode);
+        Assert.AreEqual("fluids", restored.LiveWallpaperId);
+        Assert.IsTrue(restored.LiveWallpaperStopped);
+        Assert.IsFalse(restored.LiveWallpaperSettings["fluids"]["audioReact"].GetBoolean());
+        var copy = manager.Duplicate(manager.ActiveSetup.Id).MonitorProfiles.Single();
+        Assert.IsTrue(copy.LiveWallpaperStopped);
+        copy.LiveWallpaperStopped = false;
+        Assert.IsTrue(restored.LiveWallpaperStopped);
+    }
+
+    [TestMethod]
+    public void Existing_live_profiles_without_a_stop_flag_still_resume()
+    {
+        var profile = JsonSerializer.Deserialize<MonitorWallpaperProfile>("""{"MonitorId":"monitor-a","Mode":2,"LiveWallpaperId":"fluids"}""")!;
+        Assert.AreEqual(WallpaperMode.Live, profile.Mode);
+        Assert.IsFalse(profile.LiveWallpaperStopped);
+    }
+
+    [TestMethod]
     public void Fresh_state_contains_exactly_one_named_setup()
     {
         var state = SetupManager.CreateInitialState();
@@ -947,7 +979,7 @@ public sealed class SetupStateStoreTests
         Assert.AreEqual(3440, preference.LastKnownWidth);
     }
 
-    private sealed class SetupStoreArea : IDisposable
+    internal sealed class SetupStoreArea : IDisposable
     {
         public string Root { get; } = Path.Combine(Path.GetTempPath(), "WallflowTests", Guid.NewGuid().ToString("N"));
         public string SetupStatePath => Path.Combine(Root, "setups.json");
