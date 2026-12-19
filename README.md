@@ -6,7 +6,7 @@ Live wallpapers, independent displays, and saved desktop Setups for Windows.
 
 [**Download 0.4.15 Preview**](https://github.com/yeawrongperson/Pane/releases/tag/v0.4.15-preview) | [What's new](docs/releases/0.4.15-preview.md) | [Report an issue](https://github.com/yeawrongperson/Pane/issues)
 
-![Pane 0.4.15 with three independent live wallpapers and the new Fluid animation](docs/media/0.4.15-preview/pane-overview.png)
+![Pane 0.4.15 with three independent live wallpapers and the new Fluid animation](/Pane/blob/main/docs/media/0.4.15-preview/main%20pane%20pic.png)
 
 *Pane 0.4.15 running across three displays: Northern Lights Outpost, Fluid and Neon Heights.*
 
