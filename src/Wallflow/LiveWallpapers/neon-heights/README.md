@@ -1,5 +1,7 @@
 # City Room - Neon Heights v2
 
+Legacy scene source. The current Pane gallery uses [Neon Heights 4K](../neon-heights-4k/README.md). Existing Setups using this older built-in entry migrate to the 4K scene. The instructions below describe the older standalone Lively package.
+
 A regular apartment partway up a huge residential tower. Four ordinary windows glow over a dense cyan-and-magenta city. Curtains, plants and a lamp give only a glimpse of the home inside.
 
 ## Install

@@ -26,7 +26,7 @@ The portable release is self-contained, but a successful launch on the developme
 - Confirm connected monitors are detected at startup.
 - Apply a static wallpaper independently to each monitor.
 - Apply a built-in live wallpaper before running any other wallpaper app. Confirm it appears behind the icons, including on a secondary display if available.
-- On a fresh Windows 11 VM, switch directly from Neon Heights 4K to Fluids Bass Plus, Stormbound 4K, and Northern Lights Outpost without pressing Stop. Repeat in reverse and on independent displays. Confirm no `Element not found` or `0x8007139F` error and that a failed replacement can recover the previous wallpaper.
+- On a fresh Windows 11 VM, switch directly from Neon Heights 4K to Fluid, Stormbound 4K, and Northern Lights Outpost without pressing Stop. Repeat in reverse and on independent displays. Confirm no `Element not found` or `0x8007139F` error and that a failed replacement can recover the previous wallpaper.
 - Press Stop on Live. Confirm the gallery, selected tile and saved options remain visible, Apply starts the selected wallpaper, and a stopped wallpaper stays stopped after restarting Pane or switching away from and back to its Setup.
 - Simulate an unavailable primary Visual C++ download endpoint. Confirm setup tries Microsoft's alternate endpoint, retains signature verification, and records HTTP/network/TLS details when both downloads fail. Missing runtimes and unsuccessful upgrades must still block setup.
 - Open **Pane → Diagnostics** and check that it reports WebView2 startup, Explorer layer setup, and renderer readiness. Verify that **Copy report** and **Save report** capture the same recent activity.
@@ -46,20 +46,20 @@ The portable release is self-contained, but a successful launch on the developme
 
 - Open a tile's three-dot menu and its right-click menu, including via Shift+F10. Confirm Select, Customize, Show files and Remove target that tile even when another tile is selected. Video/web wallpapers without controls must disable Customize.
 - Remove a playing imported wallpaper used in multiple Setups and on disconnected displays. Confirm only that scene stops, references/options are cleared, original source files remain, and Restore removed returns the imported copy. Cancel must change nothing. Repeat with a bundled scene and with an otherwise empty gallery.
-- With the known old imported Outpost v1.5 artwork and saved options, launch the update. Confirm only the corrected bundled entry remains visible and affected Setups retain the wallpaper's saved values. Newer or modified Outpost artwork must not be auto-retired.
+- With confirmed legacy imported Outpost v1.5, v1.6, v2.0 or v3.0 artwork and saved options, launch the update. Confirm only the corrected bundled entry remains visible and affected Setups retain the wallpaper's saved values. Newer or modified Outpost artwork must not be auto-retired.
 
 - Check small live previews in the monitor diagram and Setup cards against the larger preview. They should retain sharp cabin edges and triangular facets. Switch from a static wallpaper using Center to a live scene; its thumbnail must fill the monitor rather than inherit the static crop. Check flat, curved, portrait and disconnected monitor shapes.
 - Confirm the Fluid preview is a clean 16:9 simulation capture rather than the old square stock thumbnail. Saved fluid settings must remain intact.
 
 - Confirm all eight built-in entries appear in the gallery and work without importing a ZIP. The original non-4K Neon Heights must not reappear through Restore removed. Existing Setups using it, including disconnected monitors, should migrate to Neon Heights 4K while retaining saved options and any pre-existing 4K preferences.
 - For each new 4K scene, verify audio calibration, framing, quality/FPS, reduced motion and lighting test controls are available. Custom colors, weather and individual effect styling must not appear. Confirm the scene retains its original default look and motion.
-- With a live scene running, drag a slider continuously, change a dropdown, toggle audio, and (on Fluids/Fractured or an imported pack) change a color. The desktop must update before Done is pressed, with the same category and scroll position retained.
+- With a live scene running, drag a slider continuously, change a dropdown, toggle audio, and (on Fluid/Fractured or an imported pack) change a color. The desktop must update before Done is pressed, with the same category and scroll position retained.
 - Make rapid adjustments, then press Cancel immediately. The original settings must be the final state. Reopen customization and confirm canceled values were not saved.
 - Reset all while scrolled down; confirm the scene changes immediately and the settings window stays open. Cancel must restore the settings from before the dialog opened.
 - Done must preserve the previewed settings after reopening customization, switching Setups, and restarting Pane.
 - Choose a different wallpaper without applying it, then open Customize. Confirm it previews. Cancel must restore the previously running scene, or stop the temporary preview if none was running. Other displays must be unaffected.
 - Test an imported HTML package: its controls must preview live, remain scoped to the selected monitor, and retain all controls supplied by the package.
-- Confirm Fluids and Fractured show original author credits and source links. Check THIRD_PARTY_NOTICES.md exists in both portable and installed folders. Fluids must not include the two removed stock photographs or request them when loading an older profile.
+- Confirm Fluid and Fractured show original author credits and source links. Check THIRD_PARTY_NOTICES.md exists in both portable and installed folders. Fluid must not include the two removed stock photographs or request them when loading an older profile.
 
 ## Installer and removal checks
 

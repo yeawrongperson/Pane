@@ -1,13 +1,12 @@
-Fluids Bass Plus — Autoplay
+Fluid: Autoplay
 
 Several independent flows roam, curve around one another, and leave color
 that mixes through the fluid solver. Two flows stay active and up to three
 more gradually fade in and out. Color persists long enough to spread across
 the screen. Mouse trails work alongside autoplay.
 
-Pane's Plasma, Storm and Soft ink looks are original autoplay configurations,
-inspired by the user's description of fluid-app autoplay. They are not copies
-of the mobile app's private preset data. Plasma has lingering, curling color;
+Pane's Plasma, Storm and Soft ink looks are autoplay configurations.
+Plasma has lingering, curling color;
 Storm moves faster; Soft ink has gentler broad motion. All three restrain fine
 vorticity so the flow forms smooth folds instead of tiny smoky ripples.
 The default Plasma neon palette uses saturated cyan, hot pink and violet.

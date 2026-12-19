@@ -158,7 +158,7 @@ No optimization below was implemented.
 
 ## Recommended next experiment
 
-Test a **portable-publish asset whitelist** first, leaving the manifest and every source asset intact. It has the best combination of low regression risk, low difficulty, reversibility, and obvious before/after verification. The expected reduction is small—about 0.49 MiB in the executable and roughly 0.1–0.3 MiB in the ZIP—but it establishes a safe experimental method without touching Pane behavior or dependency resolution.
+Test a **portable-publish asset whitelist** first, leaving the manifest and every source asset intact. It has the best combination of low regression risk, low difficulty, reversibility, and obvious before/after verification. The expected reduction is small: about 0.49 MiB in the executable and roughly 0.1–0.3 MiB in the ZIP: but it establishes a safe experimental method without touching Pane behavior or dependency resolution.
 
 After that low-risk experiment, the only clearly large opportunity is the Windows Forms/WindowsDesktop dependency. It should be treated as a separate feature-preservation project, not a package-removal task.
 

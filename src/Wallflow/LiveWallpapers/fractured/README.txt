@@ -1,7 +1,10 @@
-Triangles & Light Plus 2
+Fractured
 
-Open Lively Wallpaper and drag Triangles-and-Light-Plus-v2.zip into its window.
-Select the new library tile, then choose its three-dot menu > Customize.
+Fractured is included in Pane. Select a display, choose Live, open Gallery,
+select Fractured and press Apply. Open Customize to adjust it.
+
+For a separate Lively package, import its ZIP into Lively instead. No Lively
+installation is needed for the built-in Pane wallpaper.
 
 Auto light path offers drift, orbit, sweep, and off. Follow mouse can be
 enabled alongside auto motion. The light returns to its automatic path after

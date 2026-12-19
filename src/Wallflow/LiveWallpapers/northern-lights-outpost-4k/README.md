@@ -1,29 +1,25 @@
-# Northern Lights Outpost v4.0 — Open Lake — Native 4K
+# Northern Lights Outpost 4K
 
-Import NorthernLightsOutpost-v4.0-OpenLake-4K-Lively.zip into Lively Wallpaper. Works offline with no account or API key for playback.
+An Arctic lake with moving aurora, independent lake reflections, drifting snow and music-responsive cabin lighting.
 
-New native 3840 × 2160 FLUX Studio artwork: a broad open lake, low distant mountains, a cozy amber-lit cabin on the right, and a small timber dock. The image is newly generated, not upscaled or merged with an older landscape.
+## Use in Pane
 
-## Independent lake reflection
+This scene is included in Pane 0.4.15 Preview. Select a display, choose **Live**, open **Gallery** and select **Northern Lights Outpost 4K**, then press **Apply**. No separate Lively installation or ZIP import is needed.
 
-The reflected aurora is animated independently of the sky through its own water clock and sampling coordinates. **Animate lake reflection**, **Lake reflection speed** and **Lake reflection ripple strength** control it. Stopping sky motion does not stop the water. Zero speed holds the current ripple shape; zero strength restores calm water. Reduced motion and wallpaper pause stop the animation.
+Open **Customize** to change the controls available for this scene. Changes preview immediately. **Done** saves them; **Cancel** restores the previous settings. Setups remember each display's wallpaper and options.
 
-Both the sky and reflected light originate in one coherent photograph. Separation is in the animation regions and clocks, not a second generated image or composited landscape. Each fragment uses ONE final source sample. This prevents a stationary reflection from being blended beneath a displaced copy. The water envelope fades inside the lake, well away from the shoreline, dock, cabin, golden cabin reflection and foreground ice. There is no mountain/sky silhouette mask. Upper-sky motion reaches zero before the terrain.
+For music response, select the playback device carrying your audio in Pane's **Audio output** menu. The wallpaper uses playback audio, not the microphone.
 
-All 43 existing saved Lively values are retained; only the two new independent water controls receive new defaults. The existing reflectionShimmer property now controls geometric ripple strength rather than brightness-only shimmer. 640 gently drifting snow/ice particles remain. Cabin bass colors remain independent of the sky and water palette. Optional aurora palette changes affect the reflected light too.
+## Controls and performance
 
-## Pane integration
+The bundled Pane edition provides audio calibration, framing, quality/FPS, reduced motion and lighting tests. Availability depends on the scene. Lower the effect resolution or frame rate if needed on multiple displays.
 
-Update this scene's engine.js changes, scene.frag AND shader.js, the four image assets, gallery thumbnail, asset-info.json and wallpaper description together. The engine adds reflectionPhase, the uReflectionPhase uniform, independent clock advancement and reduced-motion handling. The controls add reflectionMotion and reflectionSpeed while preserving reflectionShimmer and all older values. Merge schema/help changes from LivelyProperties.json, properties.js and control-help.json; retain existing Pane licensing and unrelated code. Do not apply an older two-file artwork hotfix or reuse the old sky-mask shader.
+Reduced motion stops scene movement. Pane pauses live wallpapers on displays covered by the foreground fullscreen application. Bundled artwork works offline.
 
-The existing single rendering pass and four static texture uploads are retained. The shader adds only lightweight sine calculations for the water deformation; there is no per-frame image upload or water simulation.
+## Source and other editions
 
-## Validation
+The source folder includes the renderer, shader files, artwork and asset metadata. See `asset-info.json` for artwork details where supplied. Artwork is illustrated; the effects do not turn it into a modeled 3D scene.
 
-Checks on the actual GPU confirm visible water motion while the sky, mountains, shore, dock, cabin and foreground ice stay fixed; sky motion leaves the lake unchanged; zero ripple strength disables movement; the water cycle wraps continuously; and cabin music colors stay independent. Engine checks cover independent clocks, on/off, zero speed, reduced motion, pause/resume, snow capacity and static upload count. All previous saved values are compared before packaging.
+Separate imported Lively or Studio packages can expose additional scene controls. Their controls and revision numbers should not be read as the feature list for the bundled Pane edition.
 
-FLUX Studio run: e53107ff-8d52-44e0-8dcd-1f64fb7a8b7a. FLUX 3.1 Image, quality mode, exact UHD, fresh text-to-image with no references. Artwork and wallpaper for Matt / Zeigler Studios.
-
-## Pane 0.4.13 water adjustment
-
-Pane retains this artwork and all saved values. Its adapted shader reduces maximum sideways ripple displacement from .0032 to .00058 of image width, with smaller distant waves and gentle vertical movement. The default independent water clock is about 33 seconds per cycle. Both the scene shader and inline shader are updated together. GPU frame comparisons isolate visible water movement while protected non-water pixels remain unchanged; the engine test separately verifies that its advancing clock reaches the shader and respects pause/reduced motion.
+[Pane downloads and release notes](https://github.com/yeawrongperson/Pane/releases/tag/v0.4.15-preview) | [Zeigler Studios](https://zeiglerstudios.com)
