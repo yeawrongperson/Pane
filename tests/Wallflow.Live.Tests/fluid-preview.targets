@@ -1,0 +1,6 @@
+<Project>
+  <Target Name="UseFluidPreview" BeforeTargets="CoreCompile" Condition="'$(MSBuildProjectName)' == 'Wallflow'">
+    <ItemGroup><Compile Include="$(MSBuildThisFileDirectory)FluidPreview.cs" /></ItemGroup>
+    <PropertyGroup><StartupObject>Wallflow.FluidPreview</StartupObject></PropertyGroup>
+  </Target>
+</Project>

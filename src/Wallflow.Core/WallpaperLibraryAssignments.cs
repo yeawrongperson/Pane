@@ -15,6 +15,25 @@ public sealed record WallpaperAssignmentSnapshot(MonitorWallpaperProfile Profile
 
 public static class WallpaperLibraryAssignments
 {
+    public static IReadOnlyList<WallpaperAssignmentSnapshot> UpgradeLegacyFluid(PaneSetupState state)
+    {
+        string[] legacy = ["audioReact", "autoFlow", "autoSpeed", "beatStyle", "kickForce", "kickSize", "ribbonLayout"];
+        string[] resetMotion = [.. legacy, "densityDiffusion", "velocityDiffusion", "vorticity", "pressure", "audioSmoothing"];
+        var snapshots = new List<WallpaperAssignmentSnapshot>();
+        foreach (var profile in state.Setups.SelectMany(setup => setup.MonitorProfiles))
+        {
+            if (profile.LiveWallpaperSettings is not { } settings || !settings.TryGetValue("fluids", out var values) ||
+                !legacy.Any(values.ContainsKey)) continue;
+            snapshots.Add(new(profile, profile.Mode, profile.LiveWallpaperId, settings));
+            var upgraded = new Dictionary<string, JsonElement>(values);
+            foreach (var key in resetMotion) upgraded.Remove(key);
+            // Use the approved new motion defaults while retaining palette,
+            // custom colors, performance settings, and explicit new opt-in.
+            profile.LiveWallpaperSettings = new(settings) { ["fluids"] = upgraded };
+        }
+        return snapshots;
+    }
+
     public static IReadOnlyList<WallpaperAssignmentSnapshot> MigrateLegacyNeonHeights(PaneSetupState state)
         => Change(state, "neon-heights", "neon-heights-4k");
 

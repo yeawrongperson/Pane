@@ -37,16 +37,18 @@ function createBassDetector() {
     const low = 0.61 * rms(spectrum, lowStart, subEnd) + 0.39 * rms(spectrum, lowStart, lowEnd);
     const mids = rms(spectrum, lowEnd, midEnd);
     const highs = rms(spectrum, midEnd, spectrum.length);
-    const floor = 0.022 - sensitivity * 0.014;
-    const threshold = Math.max(floor, average * (1.94 - sensitivity * 0.42) + floor * 0.32);
-    const release = Math.max(floor * 0.82, peak * 0.54);
+    // Pane's loopback FFT commonly delivers bass around 0.004–0.015.
+    // The former 0.014 default floor rejected most real music entirely.
+    const floor = 0.0015 - sensitivity * 0.001;
+    const threshold = Math.max(floor, average * (1.30 - sensitivity * 0.14) + floor * 0.18);
+    const release = Math.max(floor * 0.82, peak * 0.80);
     if (low < release) armed = true;
 
     let kick = 0;
     const rise = low - previous;
-    if (armed && now - lastKick >= 190 && low >= threshold && rise >= Math.max(floor * 0.41, low * 0.12)) {
-      const contrast = (low - average) / (average + floor * 2);
-      const loudness = Math.sqrt(low / (0.17 - sensitivity * 0.095));
+    if (armed && now - lastKick >= 190 && low >= threshold && rise >= Math.max(floor * 0.25, low * 0.045)) {
+      const contrast = (low - average) / (average + floor);
+      const loudness = Math.sqrt(low / Math.max(floor * 5, average * 2));
       kick = Math.max(0.36, Math.min(1, loudness * 0.56 + Math.min(2, contrast) * 0.22));
       armed = false;
       peak = low;

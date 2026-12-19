@@ -85,7 +85,7 @@ public sealed partial class MainWindow
                     await SaveSetupStateAsync();
                     throw;
                 }
-                PaneDiagnostics.Record("Replaced the imported Outpost v1.5 with the corrected built-in version; retained its imported files for recovery.");
+                PaneDiagnostics.Record($"Replaced {legacy.Title} with the current built-in Outpost; retained its imported files for recovery.");
             }
             _liveCatalog.ReloadImports();
             LiveWallpaperBox.ItemsSource = _liveCatalog.All;
@@ -108,5 +108,18 @@ public sealed partial class MainWindow
             return;
         }
         PaneDiagnostics.Record("Replaced the original Neon Heights with Neon Heights 4K in saved Setups; retained saved options and existing 4K preferences.");
+    }
+
+    private async Task UpgradeLegacyFluidAsync()
+    {
+        if (!_canSaveSetupState) return;
+        var snapshots = WallpaperLibraryAssignments.UpgradeLegacyFluid(Setups.State);
+        if (snapshots.Count == 0) return;
+        if (!await SaveSetupStateAsync())
+        {
+            foreach (var snapshot in snapshots) snapshot.Restore();
+            return;
+        }
+        PaneDiagnostics.Record("Upgraded legacy Fluid motion settings to smooth neon autoplay; retained palettes and performance choices. Bass remains opt-in.");
     }
 }

@@ -265,6 +265,7 @@ public sealed partial class MainWindow : Window
         _canSaveSetupState = loadResult.CanSave;
         _setupManager = new SetupManager(loadResult.State);
         _profiles = Setups.ActiveSetup.MonitorProfiles;
+        await UpgradeLegacyFluidAsync();
         await MigrateLegacyNeonHeightsAsync();
         await RetireLegacyOutpostAsync();
         await RefreshAsync();

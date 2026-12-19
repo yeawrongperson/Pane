@@ -368,9 +368,7 @@ internal sealed class LiveWallpaperService
         public WallpaperView? View { get; set; }
         public bool Reopening { get; set; }
         public long NextRetry { get; set; }
-        public bool UsesAudio => Preset.AudioEnabled &&
-            (!Values.TryGetValue("audioMode", out var mode) || mode.ValueKind != JsonValueKind.Number || !mode.TryGetInt32(out var number) || number != 0) &&
-            (!Values.TryGetValue("audioReact", out var enabled) || enabled.ValueKind != JsonValueKind.False);
+        public bool UsesAudio => LiveWallpaperAudioPolicy.UsesAudio(Preset.Id, Preset.AudioEnabled, Values);
 
         public void CloseView()
         {

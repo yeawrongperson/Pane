@@ -4,11 +4,11 @@
 
 Live wallpapers, independent displays, and saved desktop Setups for Windows.
 
-[**Download 0.4.14 Preview**](https://github.com/yeawrongperson/Pane/releases/tag/v0.4.14-preview) · [What's new](docs/releases/0.4.14-preview.md) · [Report an issue](https://github.com/yeawrongperson/Pane/issues)
+[**Download 0.4.15 Preview**](https://github.com/yeawrongperson/Pane/releases/tag/v0.4.15-preview) | [What's new](docs/releases/0.4.15-preview.md) | [Report an issue](https://github.com/yeawrongperson/Pane/issues)
 
-![Northern Lights Outpost — actual rendered wallpaper preview](docs/media/0.4.14-preview/northern-lights-render.png)
+![Pane 0.4.15 with three independent live wallpapers and the new Fluid animation](docs/media/0.4.15-preview/pane-overview.png)
 
-*Northern Lights Outpost: the current Open Lake scene, rendered with Pane's wallpaper shader.*
+*Pane 0.4.15 running across three displays: Northern Lights Outpost, Fluid and Neon Heights.*
 
 ## Make each display yours
 
@@ -20,9 +20,17 @@ Give one screen a live scene, another a slideshow, and another a favorite photo.
 - **Fits your screens:** Fill, Fit, Stretch and Center, with previews based on the target display.
 - **Stays out of the way:** closing the window keeps Pane running in the notification area. Use Exit to stop it completely.
 
+## New in 0.4.15: Fluid
+
+Smooth neon currents move, fold and mix on their own, with **Plasma**, **Storm** and **Soft ink** looks. Choose a palette, adjust the motion and brightness, or interact with mouse trails. Music is optional: bass reaction starts **off** and can be enabled in Customize.
+
+![Fluid customization with optional bass reaction, sensitivity, smoothing and brightness controls](docs/media/0.4.15-preview/fluid-customize.png)
+
+This update replaces the old Fluids Bass Plus animation and retires confirmed older Northern Lights Outpost imports in favor of the current Open Lake scene. Saved palette and performance preferences carry forward. Read the [release notes](docs/releases/0.4.15-preview.md).
+
 ## A desktop worth leaving open
 
-The built-in collection includes six 4K scenes, plus **Fluids Bass Plus** and **Fractured**. Northern Lights Outpost appears first in the live collection.
+The built-in collection includes six 4K scenes, plus **Fluid** and **Fractured**. Northern Lights Outpost appears first in the live collection. Fluid uses smooth neon autoplay; its optional bass reaction starts off and can be enabled in Customize.
 
 <table>
   <tr>
@@ -43,20 +51,22 @@ The six 4K scenes include audio calibration, framing, quality/FPS, reduced motio
 
 ## Bring your own wallpapers
 
-Use **Gallery → Add**, or drop files, folders or a browser link onto Pane. Import HTML wallpapers, compatible Lively ZIP packs, folders, MP4, M4V, WebM and GIF files. Web and direct-media links load from their original addresses.
+Use **Gallery > Add**, or drop files, folders or a browser link onto Pane. Import HTML wallpapers, compatible Lively ZIP packs, folders, MP4, M4V, WebM and GIF files. Web and direct-media links load from their original addresses.
+
+![The live wallpaper gallery in Pane 0.4.15](docs/media/0.4.15-preview/pane-gallery.png)
 
 Gallery menus let you select, customize, show files, remove or restore wallpapers. Removing an imported wallpaper keeps your original files untouched. Imported copies stay recoverable inside Pane's data folder; removing a gallery tile does not free their disk space.
 
 ## Download
 
-**Windows 10 build 19041 or later / Windows 11 · x64 · Preview software**
+**Windows 10 build 19041 or later / Windows 11 | x64 | Preview software**
 
-[**Pane 0.4.14 Preview**](https://github.com/yeawrongperson/Pane/releases/tag/v0.4.14-preview) includes the current wallpaper collection and installer fixes. Choose the installer or portable ZIP below.
+[**Pane 0.4.15 Preview**](https://github.com/yeawrongperson/Pane/releases/tag/v0.4.15-preview) includes the new Fluid animation, current wallpaper collection and installer fixes. Choose the installer or portable ZIP below.
 
 | Download | Best for | How it works |
 | --- | --- | --- |
-| [**Windows installer**](https://github.com/yeawrongperson/Pane/releases/download/v0.4.14-preview/Pane-0.4.14-preview-win-x64-Setup.exe) | A standard app installation | Installs for your Windows account, adds a Start menu shortcut and Windows uninstall entry. A desktop shortcut is optional. |
-| [**Portable ZIP**](https://github.com/yeawrongperson/Pane/releases/download/v0.4.14-preview/Pane-0.4.14-preview-win-x64.zip) | Running from an extracted folder | Extract the complete ZIP. Run `Pane Runtime Setup.exe` if runtimes need preparation, then open `Pane.exe`. |
+| [**Windows installer**](https://github.com/yeawrongperson/Pane/releases/download/v0.4.15-preview/Pane-0.4.15-preview-win-x64-Setup.exe) | A standard app installation | Installs for your Windows account, adds a Start menu shortcut and Windows uninstall entry. A desktop shortcut is optional. |
+| [**Portable ZIP**](https://github.com/yeawrongperson/Pane/releases/download/v0.4.15-preview/Pane-0.4.15-preview-win-x64.zip) | Running from an extracted folder | Extract the complete ZIP. Run `Pane Runtime Setup.exe` if runtimes need preparation, then open `Pane.exe`. |
 
 Setup prepares Microsoft's Visual C++ x64 and WebView2 runtimes when needed. Internet access is required for that step. .NET and Windows App SDK components are bundled. Ordinary Pane launches do not repeat runtime preparation.
 
@@ -78,7 +88,7 @@ For a portable copy, exit Pane and delete the extracted folder. Keep the shared 
 
 Pane is written in C# with WinUI 3 and the Windows App SDK. The current source targets .NET 8; supported-runtime upgrades are tracked in the [review](docs/security/2026-12-17-code-review.md). The source is GPL-3.0; see [LICENSE](LICENSE).
 
-Fluids Bass Plus and Fractured adapt MIT-licensed work by Pavel Dobryakov, rocksdanister and Maksim Surguy. See [third-party notices](THIRD_PARTY_NOTICES.md) for source links and license text.
+Fluid and Fractured adapt MIT-licensed work by Pavel Dobryakov, rocksdanister and Maksim Surguy. See [third-party notices](THIRD_PARTY_NOTICES.md) for source links and license text.
 
 Development uses Visual Studio with Windows App SDK support and the matching .NET SDK. From a Developer PowerShell:
 

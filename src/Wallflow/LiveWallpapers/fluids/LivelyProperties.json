@@ -3,11 +3,11 @@
     "type": "label",
     "value": "Music visualizer"
   },
-  "audioReact": {
+  "bassReact": {
     "type": "checkbox",
-    "text": "React to system audio",
-    "value": true,
-    "help": "Lets music and other sound from the selected audio output move the ink."
+    "text": "Enable bass reaction",
+    "value": false,
+    "help": "Optional: bass briefly speeds up the existing fluid currents. Off by default."
   },
   "bassSensitivity": {
     "type": "slider",
@@ -16,36 +16,25 @@
     "min": 0,
     "max": 100,
     "step": 1,
-    "help": "Controls how much bass widens the ribbons and pulls on the fluid."
+    "help": "Controls how strongly low frequencies gently shape the moving trail."
   },
   "audioFlow": {
     "type": "slider",
-    "text": "Music influence",
+    "text": "Bass reaction",
     "value": 57,
     "min": 0,
     "max": 100,
     "step": 1,
-    "help": "Controls the amount of continuous movement driven by the music."
+    "help": "Briefly accelerates the existing fluid currents on bass kicks, with a small colored fold highlight. Zero keeps calm autoplay."
   },
   "audioSmoothing": {
     "type": "slider",
     "text": "Response smoothing",
-    "value": 33,
+    "value": 65,
     "min": 0,
     "max": 100,
     "step": 1,
-    "help": "Lower values follow the rhythm more closely. Higher values make the ribbons ease in and out."
-  },
-  "ribbonLayout": {
-    "type": "dropdown",
-    "text": "Ribbon layout",
-    "value": 0,
-    "items": [
-      "Twin ribbons",
-      "Rising plume",
-      "Wide streams"
-    ],
-    "help": "Changes where the audio-driven ribbons start and the direction they flow."
+    "help": "Smooths sustained bass motion. Kicks have a soft attack and release to give the fluid weight."
   },
   "inkIntensity": {
     "type": "slider",
@@ -54,41 +43,7 @@
     "min": 0,
     "max": 100,
     "step": 1,
-    "help": "Controls how bright the ribbons and optional accents appear."
-  },
-  "accentsSection": {
-    "type": "label",
-    "value": "Optional kick accents"
-  },
-  "beatStyle": {
-    "type": "dropdown",
-    "text": "Kick accent",
-    "value": 3,
-    "items": [
-      "Burst",
-      "Twin jets",
-      "Spiral",
-      "Off"
-    ],
-    "help": "Chooses the shape of the ink accent that appears on strong beats."
-  },
-  "kickForce": {
-    "type": "slider",
-    "text": "Accent force",
-    "value": 38,
-    "min": 0,
-    "max": 100,
-    "step": 1,
-    "help": "Changes how strongly the optional kick accent pushes the ink."
-  },
-  "kickSize": {
-    "type": "slider",
-    "text": "Accent size",
-    "value": 36,
-    "min": 0,
-    "max": 100,
-    "step": 1,
-    "help": "Sets the size of each optional kick accent."
+    "help": "Controls the brightness of the autoplay flows."
   },
   "paletteSection": {
     "type": "label",
@@ -99,7 +54,7 @@
     "text": "Palette",
     "value": 0,
     "items": [
-      "Vibrant",
+      "Plasma neon",
       "Metro",
       "Underground",
       "Scary",
@@ -114,7 +69,7 @@
       "Custom 1",
       "Custom 2"
     ],
-    "help": "Sets the ink colors. Select a custom palette to use your own colors."
+    "help": "Plasma neon combines vivid cyan, hot pink and violet. Select a custom palette to use your own colors."
   },
   "paletteBackdrop": {
     "type": "checkbox",
@@ -172,25 +127,45 @@
     "type": "label",
     "value": "Motion"
   },
-  "autoFlow": {
+  "autoplayLook": {
     "type": "dropdown",
-    "text": "Automatic drift",
+    "text": "Autoplay look",
     "value": 0,
+    "items": [
+      "Plasma",
+      "Storm",
+      "Soft ink"
+    ],
+    "help": "Plasma has broad smooth folds; Storm adds stronger motion; Soft ink is gentler. Fine curl is restrained in all three looks."
+  },
+  "flowCount": {
+    "type": "slider",
+    "text": "Maximum flows",
+    "value": 5,
+    "min": 2,
+    "max": 5,
+    "step": 1,
+    "help": "Two persistent flows with additional flows gradually fading in and out, up to this maximum."
+  },
+  "driftMode": {
+    "type": "dropdown",
+    "text": "Autoplay",
+    "value": 2,
     "items": [
       "Off",
       "When audio is quiet",
       "Always"
     ],
-    "help": "Controls whether the ink drifts on its own or follows sound and pointer movement."
+    "help": "Several independent flows roam, meet and separate. Off keeps mouse interaction only."
   },
-  "autoSpeed": {
+  "driftSpeed": {
     "type": "slider",
-    "text": "Automatic drift strength and speed",
+    "text": "Autoplay speed",
     "value": 34,
     "min": 0,
     "max": 100,
     "step": 1,
-    "help": "Changes the strength and speed of the drifting sources."
+    "help": "Sets how quickly the flows roam around the screen. Zero stops new automatic ink."
   },
   "cursorTrails": {
     "type": "checkbox",
@@ -217,7 +192,7 @@
     "text": "Ink fade speed",
     "type": "slider",
     "value": 12,
-    "help": "Controls how quickly the colored ink fades after it is added."
+    "help": "Controls how quickly color fades. Each autoplay look sets the overall persistence."
   },
   "velocityDiffusion": {
     "max": 400,
@@ -226,16 +201,16 @@
     "text": "Flow slowdown",
     "type": "slider",
     "value": 82,
-    "help": "Controls how quickly the flow loses momentum."
+    "help": "Controls how quickly the flow loses momentum within the selected autoplay look."
   },
   "vorticity": {
     "max": 50,
     "min": 0,
     "tick": 51,
-    "text": "Vorticity",
+    "text": "Swirl strength",
     "type": "slider",
     "value": 27,
-    "help": "Adds curls and small swirls to the flow."
+    "help": "Bends the flow into broad swirls. Higher values add more turbulence within the selected look."
   },
   "pressure": {
     "max": 100,

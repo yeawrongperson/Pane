@@ -37,7 +37,7 @@ internal sealed class LiveWallpaperCatalog(string settingsDirectory)
     public static IReadOnlyList<LiveWallpaperPreset> Presets { get; } =
     [
         new("northern-lights-outpost-4k", "Northern Lights Outpost 4K", "An open Arctic lake with independently moving aurora reflections, drifting snow and music-driven cabin lighting."),
-        new("fluids", "Fluids Bass Plus", "Music-driven ink. Adapted from Pavel Dobryakov's WebGL Fluid Simulation and rocksdanister's Lively version.")
+        new("fluids", "Fluid", "Smooth neon flows with Plasma, Storm and Soft ink looks. Optional bass reaction is off by default. Adapted from Pavel Dobryakov's WebGL Fluid Simulation and rocksdanister's Lively version.")
         {
             Credits = "WebGL Fluid Simulation by Pavel Dobryakov; Lively adaptation by rocksdanister. MIT license.",
             CreditsUrl = "https://github.com/PavelDoGreat/WebGL-Fluid-Simulation"
@@ -66,15 +66,13 @@ internal sealed class LiveWallpaperCatalog(string settingsDirectory)
     public IEnumerable<LiveWallpaperPreset> LegacyOutposts()
     {
         foreach (var preset in _imported.Where(preset => preset.Source == LiveWallpaperSource.Html &&
-            (preset.Title.StartsWith("Northern Lights Outpost v1.5", StringComparison.OrdinalIgnoreCase) ||
-             preset.Title.StartsWith("Northern Lights Outpost v1.6", StringComparison.OrdinalIgnoreCase))))
+            LegacyOutpostPolicy.HasLegacyTitle(preset.Title)))
         {
             var scene = PathFor(preset, Path.Combine(Path.GetDirectoryName(preset.EntryFile) ?? "", "scene.webp"));
             if (!File.Exists(scene)) continue;
             using var stream = File.OpenRead(scene);
             var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream)).ToLowerInvariant();
-            if (hash is "fa2f5e3df03a429ae80d21976a4e0b62530c5ca76d10efc32c525ea2f8251dde" or
-                "171248d51c8ebb5bfd4ff1be404838b012b0dd9e0cc574e46af55b67c6a8f9a0")
+            if (LegacyOutpostPolicy.IsSuperseded(preset.Title, hash))
                 yield return preset;
         }
     }

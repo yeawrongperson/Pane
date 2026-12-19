@@ -1,5 +1,26 @@
 # Offscreen live wallpaper regression probe
 
+## Fluid autoplay
+
+Run `node tests/Wallflow.Live.Tests/fluid-drift.cjs` to check the real autoplay
+controller: evolving flow count, screen coverage, force bounds at maximum
+settings, 30/60 FPS equivalence, audio decay, off/quiet modes and saved defaults.
+This checks motion inputs rather than rendered pixels.
+
+Run `node tests/Wallflow.Live.Tests/fluid-bass.cjs` to check kick attack/release,
+sustained bass, bounded highlights, rejection of high-only audio, stale audio,
+reset and zero/off equivalence with calm autoplay. Kicks never add dye events.
+
+For visual review, publish the app with
+`/p:CustomAfterMicrosoftCommonTargets=<repo>/tests/Wallflow.Live.Tests/fluid-preview.targets`
+to a separate output directory. Its test-only entry point opens the real
+bundled Fluid renderer in a native window and feeds it system loopback audio.
+It uses isolated data, never applies a wallpaper, and stops capture when closed.
+The bass preview includes a React to bass switch, a Bass reaction slider and
+a low-frequency input meter and an audio-output selector. It starts on the Windows default output;
+it does not change volume or save adjustments to the user's wallpaper settings.
+Publish the production app again without that target before delivery.
+
 This probe uses the real `LiveWallpaperService` and WebView2 controllers on an offscreen native window. It keeps test data beside the probe executable and does not apply a desktop wallpaper or capture audio. It checks direct switching through all bundled scenes in both directions, release before replacement, independent displays, cancellation, Stop during loading, and recovery of the previous scene after a failed replacement.
 
 From the repository root, in a Visual Studio Developer PowerShell:

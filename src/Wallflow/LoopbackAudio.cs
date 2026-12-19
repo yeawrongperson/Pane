@@ -14,6 +14,8 @@ internal sealed class LoopbackAudio
     private readonly CancellationTokenSource _stop = new();
     private readonly Task _capture;
     private string? _spectrum;
+    private string? _error;
+    private int _stopped;
 
     public LoopbackAudio(string? outputId)
     {
@@ -22,9 +24,11 @@ internal sealed class LoopbackAudio
     }
 
     public string? Spectrum => Volatile.Read(ref _spectrum);
+    public string? Error => Volatile.Read(ref _error);
 
     public void Stop()
     {
+        if (Interlocked.Exchange(ref _stopped, 1) != 0) return;
         _stop.Cancel();
         _ = _capture.ContinueWith(_ => _stop.Dispose(), TaskScheduler.Default);
     }
@@ -91,8 +95,8 @@ internal sealed class LoopbackAudio
                 device.GetId(out var currentId);
                 CaptureEndpoint(device, enumerator, currentId, outputId is null, token);
             }
-            catch (COMException) { }
-            catch (NotSupportedException) { }
+            catch (COMException error) { Volatile.Write(ref _error, $"Audio capture failed (0x{error.HResult:X8}): {error.Message}"); }
+            catch (NotSupportedException error) { Volatile.Write(ref _error, error.Message); }
             finally
             {
                 Volatile.Write(ref _spectrum, null);
@@ -121,6 +125,7 @@ internal sealed class LoopbackAudio
             capture = (ICaptureClient)service;
             client.Start();
             started = true;
+            Volatile.Write(ref _error, null);
 
             var analyzer = new SpectrumAnalyzer(sampleFormat.Rate);
             byte[] packet = [];

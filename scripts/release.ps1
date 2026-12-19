@@ -2,7 +2,8 @@
 param(
     [ValidatePattern('^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$')]
     [string]$Version,
-    [string]$InnoCompiler
+    [string]$InnoCompiler,
+    [switch]$SkipRestore
 )
 
 $ErrorActionPreference = 'Stop'
@@ -202,8 +203,12 @@ try {
     $env:DOTNET_CLI_HOME = Join-Path $repoRoot '.dotnet-home'
     $env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE = '1'
 
-    Invoke-Native $dotnet @('restore', $solution, '-p:PaneOfficialReleaseBuild=true')
-    Invoke-Native $dotnet @('restore', $appProject, '-r', 'win-x64', '-p:PaneOfficialReleaseBuild=true', '-p:SelfContained=true', '-p:WindowsAppSDKSelfContained=true', '-p:PublishSingleFile=true', '-p:IncludeAllContentForSelfExtract=true', '-p:EnableMsixTooling=true')
+    if ($SkipRestore) {
+        Write-Host 'Using existing restored dependencies; online dependency advisory checks are not refreshed.' -ForegroundColor Yellow
+    } else {
+        Invoke-Native $dotnet @('restore', $solution, '-p:PaneOfficialReleaseBuild=true')
+        Invoke-Native $dotnet @('restore', $appProject, '-r', 'win-x64', '-p:PaneOfficialReleaseBuild=true', '-p:SelfContained=true', '-p:WindowsAppSDKSelfContained=true', '-p:PublishSingleFile=true', '-p:IncludeAllContentForSelfExtract=true', '-p:EnableMsixTooling=true')
+    }
     Invoke-Native $msbuild @($solution, '/restore:false', '/p:Configuration=Release', '/p:Platform=x64', '/p:PaneOfficialReleaseBuild=true', "/p:Version=$Version", "/p:AssemblyVersion=$numericVersion", "/p:FileVersion=$numericVersion", "/p:InformationalVersion=$Version", '/v:minimal')
     Invoke-Native $dotnet @('test', $testProject, '-c', 'Release', '--no-build', '--no-restore', '-p:Platform=x64')
     Invoke-Native $msbuild @($appProject, '/t:Publish', '/restore:false', '/p:Configuration=Release', '/p:Platform=x64', '/p:PaneOfficialReleaseBuild=true', '/p:PublishProfile=win-x64', "/p:PublishDir=$publishDirectory\", "/p:Version=$Version", "/p:AssemblyVersion=$numericVersion", "/p:FileVersion=$numericVersion", "/p:InformationalVersion=$Version", '/v:minimal')

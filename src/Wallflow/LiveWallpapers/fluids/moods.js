@@ -2,7 +2,7 @@
 
 // Each mood has a backdrop and three colors, ordered from main to accent.
 const wallpaperMoods = {
-  "Vibrant":     ["#06030e", "#ff214f", "#00e5ff", "#ffe94f"],
+  "Plasma neon": ["#1c092e", "#00dfff", "#ff087e", "#7437ff"],
   "Metro":       ["#080a16", "#ff3679", "#26c5ff", "#8f4dff"],
   "Underground": ["#090c0a", "#92df35", "#244f38", "#d99b32"],
   "Scary":       ["#100308", "#f11528", "#580aa0", "#fd6930"],

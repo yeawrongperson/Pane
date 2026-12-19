@@ -1,32 +1,28 @@
-Fluids Bass Plus (Visualizer)
+Fluids Bass Plus — Autoplay
 
-Pane uses a 1280 x 720 preview captured from this simulation with cyan and
-magenta dye. It replaces the older square thumbnail; saved wallpaper settings
-are unaffected.
+Several independent flows roam, curve around one another, and leave color
+that mixes through the fluid solver. Two flows stay active and up to three
+more gradually fade in and out. Color persists long enough to spread across
+the screen. Mouse trails work alongside autoplay.
 
-Drag Fluids-Bass-Plus.zip into Lively Wallpaper and select the tile
-named Fluids Bass Plus (Visualizer). The three-dot menu opens Customize.
-Music from Windows shapes the original Fluids simulation. Bass widens
-the ribbons and adds curl, mids increase the flow, and highs shift the
-colors within your palette. The ribbons taper off when the music stops.
+Pane's Plasma, Storm and Soft ink looks are original autoplay configurations,
+inspired by the user's description of fluid-app autoplay. They are not copies
+of the mobile app's private preset data. Plasma has lingering, curling color;
+Storm moves faster; Soft ink has gentler broad motion. All three restrain fine
+vorticity so the flow forms smooth folds instead of tiny smoky ripples.
+The default Plasma neon palette uses saturated cyan, hot pink and violet.
+Its color cycling preserves saturation; bright overlaps still create highlights.
 
-Start with Twin ribbons and the Vibing or Metro palette. Use Music
-influence to set the overall reaction. Lower Response smoothing if you
-want faster movement on the beat. Rising plume makes the ribbons rise
-from the middle. Wide streams spread them farther apart.
+Autoplay defaults to Always. Off keeps mouse interaction only. When audio is
+quiet fades autoplay away during music. Autoplay speed at zero stops new ink.
+Maximum flows sets the limit from two to five. Enable bass reaction is OFF
+by default. Turn it on in Customize for brief acceleration along the existing
+fluid currents, plus a small colored fold highlight. Bass reaction controls
+the amount; zero restores calm autoplay. Choose the audio output carrying music.
+Ink fade speed and Flow slowdown work within the selected autoplay look.
 
-Automatic drift and Kick accent start off. You can add small accents on
-distinct bass hits with Burst, Twin jets, or Spiral. The fluid also
-responds to mouse movement. Turn Draw mouse trails off for a music-only
-desktop.
-
-Custom 1 and Custom 2 keep their own three ink colors in Lively. Select the
-slot you want in Palette, then set its main, second, and accent inks below.
-Disable the palette background if you want to set a different background
-color. The optional stock-photo backgrounds are excluded from this Pane edition.
-
-Clear fluid wipes the current ink. The Native setting follows your display;
-30 FPS or a lower render resolution can help on multiple monitors.
+Palettes, custom colors, mouse settings, Clear fluid and performance controls
+remain available. 30 FPS or a lower resolution can help on multiple monitors.
 
 Original WebGL simulation by Pavel Dobryakov, adapted for Lively by
 rocksdanister. See LICENSE.txt for the license and image credits.

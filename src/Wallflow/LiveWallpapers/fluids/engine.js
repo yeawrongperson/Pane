@@ -591,6 +591,7 @@ const displayShaderSource = `
     uniform sampler2D uDithering;
     uniform vec2 ditherScale;
     uniform vec2 texelSize;
+    uniform float bassGlow;
 
     vec3 linearToGamma (vec3 color) {
         color = max(color, vec3(0));
@@ -613,7 +614,10 @@ const displayShaderSource = `
         vec3 l = vec3(0.0, 0.0, 1.0);
 
         float diffuse = clamp(dot(n, l) + 0.7, 0.7, 1.0);
-        c *= diffuse;
+        // Restrained colored highlights follow the folds, preserving the
+        // baseline exactly at zero response rather than flashing the screen.
+        float edge = clamp(length(vec2(dx, dy)) / max(length(texelSize), 0.0001) * 0.16, 0.0, 1.0);
+        c *= diffuse * (1.0 + bassGlow * edge * 0.35);
     #endif
 
     #ifdef BLOOM
@@ -1317,6 +1321,10 @@ function applyInputs() {
 }
 
 function step(dt, audioCurl) {
+  // Speed follows the kick envelope, while fade and drag keep their real-time
+  // rates. Only the actual fluid transport speeds up along existing currents.
+  const transportDt = dt * bassMotion.speed;
+  const transportDamping = 1 / bassMotion.speed;
   gl.disable(gl.BLEND);
   gl.viewport(0, 0, velocity.width, velocity.height);
 
@@ -1329,7 +1337,7 @@ function step(dt, audioCurl) {
   gl.uniform2f(vorticityProgram.uniforms.texelSize, velocity.texelSizeX, velocity.texelSizeY);
   gl.uniform1i(vorticityProgram.uniforms.uVelocity, velocity.read.attach(0));
   gl.uniform1i(vorticityProgram.uniforms.uCurl, curl.attach(1));
-  gl.uniform1f(vorticityProgram.uniforms.curl, config.CURL + audioCurl);
+  gl.uniform1f(vorticityProgram.uniforms.curl, config.CURL * fluidPhysics().curl + audioCurl);
   gl.uniform1f(vorticityProgram.uniforms.dt, dt);
   blit(velocity.write.fbo);
   velocity.swap();
@@ -1368,8 +1376,8 @@ function step(dt, audioCurl) {
   let velocityId = velocity.read.attach(0);
   gl.uniform1i(advectionProgram.uniforms.uVelocity, velocityId);
   gl.uniform1i(advectionProgram.uniforms.uSource, velocityId);
-  gl.uniform1f(advectionProgram.uniforms.dt, dt);
-  gl.uniform1f(advectionProgram.uniforms.dissipation, config.VELOCITY_DISSIPATION);
+  gl.uniform1f(advectionProgram.uniforms.dt, transportDt);
+  gl.uniform1f(advectionProgram.uniforms.dissipation, config.VELOCITY_DISSIPATION * fluidPhysics().velocity * transportDamping);
   blit(velocity.write.fbo);
   velocity.swap();
 
@@ -1378,7 +1386,7 @@ function step(dt, audioCurl) {
   if (!ext.supportLinearFiltering) gl.uniform2f(advectionProgram.uniforms.dyeTexelSize, dye.texelSizeX, dye.texelSizeY);
   gl.uniform1i(advectionProgram.uniforms.uVelocity, velocity.read.attach(0));
   gl.uniform1i(advectionProgram.uniforms.uSource, dye.read.attach(1));
-  gl.uniform1f(advectionProgram.uniforms.dissipation, config.DENSITY_DISSIPATION);
+  gl.uniform1f(advectionProgram.uniforms.dissipation, config.DENSITY_DISSIPATION * fluidPhysics().density * transportDamping);
   blit(dye.write.fbo);
   dye.swap();
 }
@@ -1423,6 +1431,7 @@ function drawCheckerboard(fbo) {
 function drawDisplay(fbo, width, height) {
   displayMaterial.bind();
   if (config.SHADING) gl.uniform2f(displayMaterial.uniforms.texelSize, 1.0 / width, 1.0 / height);
+  if (config.SHADING) gl.uniform1f(displayMaterial.uniforms.bassGlow, bassMotion.glow);
   gl.uniform1i(displayMaterial.uniforms.uTexture, dye.read.attach(0));
   if (config.BLOOM) {
     gl.uniform1i(displayMaterial.uniforms.uBloom, bloom.attach(1));
