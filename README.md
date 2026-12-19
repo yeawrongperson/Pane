@@ -6,7 +6,7 @@ Live wallpapers, independent displays, and saved desktop Setups for Windows.
 
 [**Download 0.4.15 Preview**](https://github.com/yeawrongperson/Pane/releases/tag/v0.4.15-preview) | [What's new](docs/releases/0.4.15-preview.md) | [Report an issue](https://github.com/yeawrongperson/Pane/issues)
 
-![Pane 0.4.15 with independent live wallpapers on three displays](docs/media/0.4.15-preview/pane-overview.png)
+![Pane 0.4.15 with independent live wallpapers on three displays](docs/media/0.4.15-preview/pane-overview-clean.png)
 
 *Pane 0.4.15 running across three displays: Northern Lights Outpost, Fluid and Neon Heights.*
 
@@ -52,7 +52,7 @@ The six 4K scenes include audio calibration, framing, quality/FPS, reduced motio
 
 Customize a live wallpaper in its own window while keeping the main app open. Changes preview immediately; Done saves them and Cancel restores the previous settings.
 
-![Live customization for an imported Neon Heights wallpaper](docs/media/0.4.15-preview/live-customization.png)
+![Live customization for an imported Neon Heights wallpaper](docs/media/0.4.15-preview/live-customization-clean.png)
 
 *Audio controls for an imported Neon Heights scene. Available controls depend on the wallpaper.*
 
@@ -61,12 +61,12 @@ Customize a live wallpaper in its own window while keeping the main app open. Ch
 
 <table>
   <tr>
-    <td width="50%" valign="top"><strong>Saved Setups</strong><br><br><img src="docs/media/0.4.15-preview/pane-setups.png" alt="Switching between saved Main and Nighttime Setups" width="480"></td>
-    <td width="50%" valign="top"><strong>Wallpaper background</strong><br><br><img src="docs/media/0.4.15-preview/wallpaper-background.png" alt="Choosing a background color for a wallpaper" width="480"></td>
+    <td width="50%" valign="top"><strong>Saved Setups</strong><br><br><img src="docs/media/0.4.15-preview/pane-setups-clean.png" alt="Switching between saved Main and Nighttime Setups" width="480"></td>
+    <td width="50%" valign="top"><strong>Wallpaper background</strong><br><br><img src="docs/media/0.4.15-preview/wallpaper-background-clean.png" alt="Choosing a background color for a wallpaper" width="480"></td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><strong>Display style</strong><br><br><img src="docs/media/0.4.15-preview/monitor-options.png" alt="Monitor display style options" width="480"></td>
-    <td width="50%" valign="top"><strong>Startup and appearance</strong><br><br><img src="docs/media/0.4.15-preview/pane-settings.png" alt="Start minimized and show monitor names preferences" width="480"></td>
+    <td width="50%" valign="top"><strong>Display style</strong><br><br><img src="docs/media/0.4.15-preview/monitor-options-clean.png" alt="Monitor display style options" width="480"></td>
+    <td width="50%" valign="top"><strong>Startup and appearance</strong><br><br><img src="docs/media/0.4.15-preview/pane-settings-clean.png" alt="Start minimized and show monitor names preferences" width="480"></td>
   </tr>
 </table>
 
@@ -76,7 +76,7 @@ Customize a live wallpaper in its own window while keeping the main app open. Ch
 
 Use **Gallery > Add**, or drop files, folders or a browser link onto Pane. Import HTML wallpapers, compatible Lively ZIP packs, folders, MP4, M4V, WebM and GIF files. Web and direct-media links load from their original addresses.
 
-![The live wallpaper gallery in Pane 0.4.15](docs/media/0.4.15-preview/pane-gallery.png)
+![The live wallpaper gallery in Pane 0.4.15](docs/media/0.4.15-preview/pane-gallery-clean.png)
 
 Gallery menus let you select, customize, show files, remove or restore wallpapers. Removing an imported wallpaper keeps your original files untouched. Imported copies stay recoverable inside Pane's data folder; removing a gallery tile does not free their disk space.
 
