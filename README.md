@@ -6,7 +6,7 @@ Live wallpapers, independent displays, and saved desktop Setups for Windows.
 
 [**Download 0.4.15 Preview**](https://github.com/yeawrongperson/Pane/releases/tag/v0.4.15-preview) | [What's new](docs/releases/0.4.15-preview.md) | [Report an issue](https://github.com/yeawrongperson/Pane/issues)
 
-![Pane 0.4.15 with three independent live wallpapers and the new Fluid animation](/Pane/blob/main/docs/media/0.4.15-preview/main%20pane%20pic.png)
+![Pane 0.4.15 with independent live wallpapers on three displays](docs/media/0.4.15-preview/pane-overview.png)
 
 *Pane 0.4.15 running across three displays: Northern Lights Outpost, Fluid and Neon Heights.*
 
@@ -24,7 +24,6 @@ Give one screen a live scene, another a slideshow, and another a favorite photo.
 
 Smooth neon currents move, fold and mix on their own, with **Plasma**, **Storm** and **Soft ink** looks. Choose a palette, adjust the motion and brightness, or interact with mouse trails. Music is optional: bass reaction starts **off** and can be enabled in Customize.
 
-![Fluid customization with optional bass reaction, sensitivity, smoothing and brightness controls](docs/media/0.4.15-preview/fluid-customize.png)
 
 This update replaces the old Fluids Bass Plus animation and retires confirmed older Northern Lights Outpost imports in favor of the current Open Lake scene. Saved palette and performance preferences carry forward. Read the [release notes](docs/releases/0.4.15-preview.md).
 
@@ -48,6 +47,30 @@ The built-in collection includes six 4K scenes, plus **Fluid** and **Fractured**
 Audio-reactive scenes use Windows playback audio. Choose an output device when music plays somewhere other than the Windows default. Live wallpapers pause on displays covered by the foreground fullscreen app.
 
 The six 4K scenes include audio calibration, framing, quality/FPS, reduced motion and lighting tests. Custom colors and additional effect styling are reserved for separate Studio editions.
+
+## Live controls and saved Setups
+
+Customize a live wallpaper in its own window while keeping the main app open. Changes preview immediately; Done saves them and Cancel restores the previous settings.
+
+![Live customization for an imported Neon Heights wallpaper](docs/media/0.4.15-preview/live-customization.png)
+
+*Audio controls for an imported Neon Heights scene. Available controls depend on the wallpaper.*
+
+<details>
+<summary>See Setups, background colors and display settings</summary>
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><strong>Saved Setups</strong><br><br><img src="docs/media/0.4.15-preview/pane-setups.png" alt="Switching between saved Main and Nighttime Setups" width="480"></td>
+    <td width="50%" valign="top"><strong>Wallpaper background</strong><br><br><img src="docs/media/0.4.15-preview/wallpaper-background.png" alt="Choosing a background color for a wallpaper" width="480"></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><strong>Display style</strong><br><br><img src="docs/media/0.4.15-preview/monitor-options.png" alt="Monitor display style options" width="480"></td>
+    <td width="50%" valign="top"><strong>Startup and appearance</strong><br><br><img src="docs/media/0.4.15-preview/pane-settings.png" alt="Start minimized and show monitor names preferences" width="480"></td>
+  </tr>
+</table>
+
+</details>
 
 ## Bring your own wallpapers
 
@@ -99,3 +122,4 @@ dotnet test tests/Wallflow.Core.Tests/Wallflow.Core.Tests.csproj
 ```
 
 Build release packages with `.\scripts\release.ps1`. Read [release testing](docs/RELEASE_TESTING.md) and [code signing](docs/CODE_SIGNING.md) before distributing a build.
+
