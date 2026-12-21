@@ -11,7 +11,7 @@ namespace Wallflow;
 
 internal static class PaneRemoval
 {
-    private static string InstanceMutexName
+    internal static string InstanceMutexName
     {
         get
         {

@@ -15,6 +15,11 @@ Microsoft Visual C++ x64 and WebView2 runtimes. Then open Pane.exe normally.
 Pane's saved data lives in %LOCALAPPDATA%\Pane. It is shared with an installed
 copy of Pane, and is not carried to another PC by copying these executables.
 
+Open the Pane menu to check for updates or choose automatic downloads.
+Pane asks before closing to install, then updates this folder and reopens.
+Portable updates keep your saved data and stay portable. Keep the runtime
+helper beside Pane.exe because it also applies updates after Pane exits.
+
 Closing the window leaves Pane running in the notification area. Choose
 Exit Pane from its notification-area menu before moving or removing files.
 

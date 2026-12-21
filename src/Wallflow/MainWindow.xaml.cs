@@ -111,6 +111,8 @@ public sealed partial class MainWindow : Window
             AttachButtonMotionTree(RootGrid);
             EnableButtonMotion(ApplyButton);
             await InitializeAsync();
+            if (_exitRequested) return;
+            await InitializeUpdateChecksAsync();
         };
         RootGrid.SizeChanged += RootGrid_SizeChanged;
         RootGrid.KeyDown += RootGrid_KeyDown;
@@ -120,6 +122,9 @@ public sealed partial class MainWindow : Window
         {
             _windowClosed = true;
             _exitRequested = true;
+            _updateLifetime.Cancel();
+            _setupShutdown?.Dispose();
+            if (!_updateBusy) RemoveUpdateJob();
             PaneDiagnostics.Record("Main window closed; completing shutdown.");
             try
             {
@@ -199,6 +204,7 @@ public sealed partial class MainWindow : Window
         _updatingStartupPreference = true;
         StartMinimizedToggle.IsOn = _startupPreferenceStore.Load().StartMinimized;
         ShowMonitorNamesToggle.IsOn = _showMonitorNames;
+        LoadUpdatePreferences();
         _updatingStartupPreference = false;
         StartupPreferenceSaveError.Visibility = Visibility.Collapsed;
     }
@@ -269,6 +275,7 @@ public sealed partial class MainWindow : Window
         await MigrateLegacyNeonHeightsAsync();
         await RetireLegacyOutpostAsync();
         await RefreshAsync();
+        _setupShutdown = new PaneUpdateShutdown(() => DispatcherQueue.TryEnqueue(async () => await ExitForSetupAsync()));
         if (_startupOptions.StartsPersistedSlideshows)
         {
             await Task.WhenAll(_displayList.Select(InitializePersistedSlideshowAsync));

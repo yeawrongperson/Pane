@@ -176,18 +176,49 @@ public sealed partial class MainWindow
     {
         if (_liveWallpapers is null) return;
         var setupId = Setups.ActiveSetup.Id;
+        var recoveries = new List<(MonitorInfo Monitor, MonitorWallpaperProfile Profile, string? PresetId)>();
         foreach (var monitor in (displays ?? _displayList).ToArray())
         {
-            if (Setups.ActiveSetup.Id != setupId) return;
+            if (_exitRequested || Setups.ActiveSetup.Id != setupId) return;
             var profile = Profile(monitor);
             if (profile.Mode != WallpaperMode.Live || profile.LiveWallpaperStopped || !profile.Enabled || _liveWallpapers.IsPlaying(monitor.Id)) continue;
             try { await StartLiveWallpaperAsync(monitor, profile); }
             catch (OperationCanceledException) { return; }
             catch (Exception exception) when (IsLiveWallpaperFailure(exception))
             {
+                PaneDiagnostics.Failure($"Restoring saved {profile.LiveWallpaperId} on {monitor.FriendlyName}", exception);
+                if (LiveWallpaperStartPolicy.IsTransientFailure(exception))
+                    recoveries.Add((monitor, profile, profile.LiveWallpaperId));
                 if (_selected?.Id == monitor.Id) SetWallpaperFeedback(exception.Message, success: false);
             }
         }
+        await Task.WhenAll(recoveries.Select(async saved =>
+        {
+            bool Current() => !_exitRequested && Setups.ActiveSetup.Id == setupId &&
+                _profiles.Contains(saved.Profile) && _displayList.Any(display => display.Id == saved.Monitor.Id) &&
+                saved.Profile.Mode == WallpaperMode.Live && saved.Profile.Enabled && !saved.Profile.LiveWallpaperStopped &&
+                saved.Profile.LiveWallpaperId == saved.PresetId && !_liveWallpapers.IsPlaying(saved.Monitor.Id);
+            try
+            {
+                await LiveWallpaperStartPolicy.RetrySavedAsync(async () =>
+                {
+                    PaneDiagnostics.Record($"Retrying saved {saved.PresetId} on {saved.Monitor.FriendlyName} after startup.");
+                    await StartLiveWallpaperAsync(saved.Monitor, saved.Profile, _updateLifetime.Token);
+                    if (_selected?.Id == saved.Monitor.Id) SetWallpaperFeedback("Saved live wallpaper restored", success: true);
+                }, Current, _updateLifetime.Token);
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception exception) when (IsLiveWallpaperFailure(exception))
+            {
+                PaneDiagnostics.Failure($"Restoring saved {saved.PresetId} after delayed retries", exception);
+                if (!_exitRequested && Setups.ActiveSetup.Id == setupId)
+                {
+                    ShowSetupStatus("A saved live wallpaper couldn't start. Select its display and try Apply.", showUndo: false);
+                    if (_selected?.Id == saved.Monitor.Id) SetWallpaperFeedback(exception.Message, success: false);
+                }
+            }
+        }));
+        if (_exitRequested) return;
         UpdateWallpaperModePanels();
     }
 

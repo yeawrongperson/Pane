@@ -1,0 +1,12 @@
+<Project>
+  <Target Name="ExcludeDiagnosticWallpapers" BeforeTargets="PrepareForBuild" Condition="'$(MSBuildProjectName)' == 'Wallflow'">
+    <ItemGroup><EmbeddedResource Remove="LiveWallpapers\**\*" /></ItemGroup>
+  </Target>
+  <Target Name="UsePaneControllerDiagnostic" BeforeTargets="CoreCompile" Condition="'$(MSBuildProjectName)' == 'Wallflow'">
+    <ItemGroup>
+      <Compile Include="$(MSBuildThisFileDirectory)ControllerStartupDiagnostic.cs" />
+      <EmbeddedResource Remove="LiveWallpapers\**\*" />
+    </ItemGroup>
+    <PropertyGroup><StartupObject>Wallflow.ControllerStartupDiagnostic</StartupObject></PropertyGroup>
+  </Target>
+</Project>

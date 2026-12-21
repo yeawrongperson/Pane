@@ -27,11 +27,19 @@
                       LogicalName="Pane.Assets.Square44x44Logo.altform-unplated_targetsize-32.png" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\..\scripts\PaneUpdateWorker.cs" Link="PaneUpdateWorker.cs" />
+    <Compile Include="..\..\scripts\PaneRemoval.cs" Link="PaneRemoval.cs" />
     <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.7.250606001" />
     <PackageReference Include="System.Management" Version="8.0.0" />
     <PackageReference Include="System.Drawing.Common" Version="8.0.0" />
     <ProjectReference Include="../Wallflow.Core/Wallflow.Core.csproj" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(PaneUpdateTestBuild)' == 'true'">
+    <DefineConstants>$(DefineConstants);PANE_UPDATE_TEST_BUILD</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(PaneUpdateTestBuild)' == 'true'">
+    <Compile Include="..\..\tests\Wallflow.Update.Tests\LocalUpdateFeedHandler.cs" Link="LocalUpdateFeedHandler.cs" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Assets\*.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
