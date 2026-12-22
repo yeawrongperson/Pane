@@ -1,8 +1,8 @@
 bin/
 obj/
-.vs/
-.dotnet-home/
-.codex/
+# Local hidden workspace directories
+.[!.]*/
+!.github/
 *.user
 *.suo
 *.userosscache

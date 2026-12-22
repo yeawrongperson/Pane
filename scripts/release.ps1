@@ -116,7 +116,7 @@ function Test-FileContainsTextMarker([string]$Path, [string]$Marker) {
 function Assert-NoPrivateBuildPaths([string]$ExecutablePath, [string]$RepositoryRoot) {
     $userProfile = [Environment]::GetFolderPath([Environment+SpecialFolder]::UserProfile)
     $markers = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-    foreach ($marker in @($RepositoryRoot, $userProfile, 'C:\Users\', 'Documents\ChatGPT\Pane')) {
+    foreach ($marker in @($RepositoryRoot, $userProfile, 'C:\Users\')) {
         if ([string]::IsNullOrWhiteSpace($marker)) { continue }
         [void]$markers.Add($marker.TrimEnd('\', '/'))
         [void]$markers.Add($marker.Replace('\', '/').TrimEnd('/'))
@@ -190,7 +190,7 @@ try {
 
     $sourcePathFindings = Get-ChildItem (Join-Path $repoRoot 'src') -Recurse -File -Include '*.cs','*.xaml','*.csproj','*.props','*.targets','*.manifest' |
         Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' } |
-        Select-String -Pattern 'C:\\Users\\|Documents\\ChatGPT|\\Pane\\src\\|bin\\Debug' -SimpleMatch:$false
+        Select-String -Pattern '[A-Za-z]:\\|/(?:Users|home)/|bin\\Debug' -SimpleMatch:$false
     if ($sourcePathFindings) { throw "Machine-specific absolute path found in application source/config: $($sourcePathFindings[0].Path):$($sourcePathFindings[0].LineNumber)" }
 
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
