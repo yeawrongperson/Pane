@@ -9,7 +9,7 @@ Live scenes, slideshows and pictures on your displays, saved just the way you li
 
 **[Download for Windows](https://github.com/yeawrongperson/Pane/releases/download/v0.4.19-preview/Pane-0.4.19-preview-win-x64-Setup.exe)** &nbsp; | &nbsp; [Portable ZIP](https://github.com/yeawrongperson/Pane/releases/download/v0.4.19-preview/Pane-0.4.19-preview-win-x64.zip) &nbsp; | &nbsp; [Release notes](docs/releases/0.4.19-preview.md)
 
-[Features](#features) &nbsp; � &nbsp; [Wallpapers](#included-wallpapers) &nbsp; � &nbsp; [Updates](#updates) &nbsp; � &nbsp; [Help](#help)
+[Features](#features) &nbsp; | &nbsp; [Wallpapers](#included-wallpapers) &nbsp; | &nbsp; [Updates](#updates) &nbsp; | &nbsp; [Help](#help)
 
 <img src="docs/media/0.4.15-preview/pane-overview-clean.png" alt="Pane showing independent live wallpapers across three displays" width="760">
 
@@ -19,7 +19,7 @@ Live scenes, slideshows and pictures on your displays, saved just the way you li
 
 ## Download
 
-**0.4.19 Preview** � Windows 10 build 19041 or newer / Windows 11 � x64
+**0.4.19 Preview** | Windows 10 build 19041 or newer / Windows 11 | x64
 
 | Version | Choose this if | Getting started |
 | --- | --- | --- |
@@ -103,7 +103,7 @@ Import HTML, compatible Lively ZIP packs, folders, MP4, M4V, WebM and GIF files.
 * **Live wallpaper restoration:** saved scenes resume correctly across additional displays after restarting.
 * **Setup maintenance:** update, repair or uninstall an existing installation, with saved data kept by default.
 
-[Full 0.4.19 release notes](docs/releases/0.4.19-preview.md) � [Release history](docs/releases/README.md)
+[Full 0.4.19 release notes](docs/releases/0.4.19-preview.md) | [Release history](docs/releases/README.md)
 
 ### How to update
 
@@ -124,7 +124,7 @@ For a portable copy, exit Pane and delete its extracted folder. Installer and po
 
 ## Help
 
-[**Report a bug**](https://github.com/yeawrongperson/Pane/issues) � [Website](https://zeiglerstudios.com)
+[**Report a bug**](https://github.com/yeawrongperson/Pane/issues) | [Website](https://zeiglerstudios.com)
 
 Include your Pane version, Windows version, monitor resolutions and scaling, and the steps that caused the problem. For startup or live wallpaper issues, open **Pane > Diagnostics** and review the report for personal paths before sharing it.
 
