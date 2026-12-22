@@ -1,5 +1,9 @@
 # Testing Pane updates and maintenance
 
+## Published release
+
+0.4.19 Preview is public on GitHub with the normal installer, portable ZIP and both checksum files. GitHub's uploaded package digests match the tested local packages. The release source and current download documentation are merged into main. The local VM update checks below passed before publication; a complete update installation using the public GitHub downloads remains a separate manual check.
+
 ## Corrected kit after the Windows 11 VM failure
 
 Use the 0.4.19 kit. The earlier 0.4.16 test misclassified its installed bundle
@@ -28,7 +32,7 @@ kit below targets the exact 0.4.19 release installer. On December 21 the user
 completed its in-app download, installation, automatic relaunch and saved-state
 check successfully in the Windows 11 VM. The user confirmed the running-version
 menu shows `0.4.19-preview`, completing this local installed-update check.
-Relaunch took an estimated 20–30 seconds; its cause is unconfirmed.
+Relaunch took an estimated 20-30 seconds; its cause is unconfirmed.
 See `LIVE_WALLPAPER_RESTORE_DIAGNOSIS.md` for the controlled causal evidence.
 
 Two versions are prepared:
@@ -55,7 +59,7 @@ To repeat an installed update test, uninstall the newer version in the VM with s
 
 ## Test the real in-app update
 
-1. After the pre-publication checks pass, publish **only 0.4.19-preview** with tag `v0.4.19-preview`. Upload both `Pane-0.4.19-preview-win-x64-Setup.exe` and `Pane-0.4.19-preview-win-x64.zip`. A GitHub draft is invisible to the updater; the release must be published. Nothing has been published by this chat.
+1. Use the published **0.4.19-preview** release with tag `v0.4.19-preview`. Both `Pane-0.4.19-preview-win-x64-Setup.exe` and `Pane-0.4.19-preview-win-x64.zip` are uploaded with matching checksum files. Do not publish the older test build or local test kits.
 2. In the VM, install `Pane-0.4.18-updater-test-win-x64-Setup.exe`. Open Pane and verify that version in its menu.
 3. Save a named Setup, choose wallpapers, change a live wallpaper control, and change a startup preference. Import a wallpaper if you want to check imported-file retention too.
 4. Start the older build normally, without the local-kit launcher, and select **Check for updates now**. It should offer 0.4.19-preview from GitHub. Download it, wait for the ready notice, and choose **Restart and install**.
@@ -77,4 +81,5 @@ For portable coverage after publication, extract `Pane-0.4.18-updater-test-win-x
 For the reported restore regression, assign Fluid to the LG display and Northern Lights Outpost to the HP display. After updating or relaunching, both should resume without Apply. Temporary WebView2 state failures should recover automatically over the next few seconds, while stopped wallpapers stay stopped. Check a changed Fluid control as well as the selected scene.
 
 Repair reinstalls the program files from the setup you opened. It can restore missing or damaged program files. It does not guarantee a fix for an application bug, a driver problem, or invalid saved settings, and it deliberately keeps your saved data.
+
 
