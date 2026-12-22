@@ -211,8 +211,10 @@ internal sealed class LiveWallpaperService
             catch (Exception exception) when (LiveWallpaperStartPolicy.ShouldRetry(exception, attempt))
             {
                 token.ThrowIfCancellationRequested();
-                PaneDiagnostics.Record($"WebView2 is still changing state; retrying {assignment.Preset.Id} with a new environment (attempt {attempt + 2}).");
-                _environment = null;
+                PaneDiagnostics.Record($"WebView2 is still changing state; retrying {assignment.Preset.Id} (attempt {attempt + 2}).");
+                // An active controller owns this shared browser environment. Keep it
+                // while opening another display rather than creating competing environments.
+                if (!_playing.Values.Any(item => item.View is not null)) _environment = null;
                 await Task.Delay(250 * (attempt + 1), token);
             }
         }
@@ -421,9 +423,11 @@ internal sealed class LiveWallpaperService
                 var profile = environment.CreateCoreWebView2ControllerOptions();
                 profile.ProfileName = "PaneOnlineWallpapers";
                 profile.IsInPrivateModeEnabled = true;
-                _controller = await environment.CreateCoreWebView2ControllerAsync(window.Handle, profile);
+                _controller = await WindowDpiContext.Invoke(window.Handle,
+                    () => environment.CreateCoreWebView2ControllerAsync(window.Handle, profile));
             }
-            else _controller = await environment.CreateCoreWebView2ControllerAsync(window.Handle);
+            else _controller = await WindowDpiContext.Invoke(window.Handle,
+                () => environment.CreateCoreWebView2ControllerAsync(window.Handle));
             token.ThrowIfCancellationRequested();
             PaneDiagnostics.Record($"Configuring WebView2 controller for {preset.Id}.");
             _controller.IsVisible = true;

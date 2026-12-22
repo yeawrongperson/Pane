@@ -1,5 +1,44 @@
 # Offscreen live wallpaper regression probe
 
+## Multi-monitor controller diagnostic
+
+`ControllerStartupDiagnostic.cs` isolates the controller-creation operation that
+failed with `0x8007139F` during 0.4.17 restore and rapid Apply. Publish using
+`controller-diagnostic.targets` in place of `probe.targets` in the command below,
+and a separate output folder. This diagnostic excludes the wallpaper resources.
+
+Run the resulting executable in the affected Windows desktop session. It keeps
+its browser data and `controller-diagnostic-data/result.txt` beside itself. It
+does not read or write the user's Pane configuration, navigate wallpaper pages,
+play audio, install anything, or replace the running wallpapers. Native child
+windows are staged offscreen and disposed on completion.
+
+The log records each controller request's thread, apartment, thread/window DPI
+contexts, and shared browser process ID. If the exact invalid-state error occurs,
+it repeats requests against the same host and environment, alternating the host
+window's DPI context with the failing request's context. These comparisons are
+diagnostic only. The production fix uses `WindowDpiContext.Invoke` at the shared
+controller-creation call site.
+
+When Explorer is inaccessible, the diagnostic uses its own offscreen parent and
+explicitly records that limitation. A successful fallback run cannot prove that
+Explorer attachment or startup on the affected desktop works. Renderer-process
+failures are recorded separately from controller-creation failures.
+
+The December 20 restricted-session run reached all three controller creations,
+where the previous diagnostic stopped before the first. All three creations
+succeeded with DPI awareness 0. The environment also reported GPU/renderer
+subprocess failures; in the run with dispatcher yields the browser exited and
+restarted between requests, so that run cannot verify concurrent browser reuse.
+The reported `0x8007139F` was not reproduced in that restricted session.
+
+The user-run v3 diagnostic at 23:34 reproduced the original first-controller-only
+behavior on Explorer's actual desktop parent. At 23:40 the v4 controlled test
+created four additional controllers successfully under the host's awareness-2
+context; all four awareness-0 comparisons failed. The successful requests all
+reused browser process 21404. See `docs/LIVE_WALLPAPER_RESTORE_DIAGNOSIS.md` for
+the evidence and scope of the 0.4.18 correction.
+
 ## Fluid autoplay
 
 Run `node tests/Wallflow.Live.Tests/fluid-drift.cjs` to check the real autoplay

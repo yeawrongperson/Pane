@@ -24,6 +24,7 @@ internal sealed class TrayIconService : IDisposable
             Visible = true
         };
         _icon.MouseClick += (_, args) => { if (args.Button == System.Windows.Forms.MouseButtons.Left) open(); };
+        _icon.BalloonTipClicked += (_, _) => open();
     }
 
     public void ShowBackgroundNotice()
@@ -33,6 +34,13 @@ internal sealed class TrayIconService : IDisposable
         _icon.BalloonTipTitle = "Pane is still running";
         _icon.BalloonTipText = "Your slideshows and live wallpapers will continue in the background.";
         _icon.ShowBalloonTip(2500);
+    }
+
+    public void ShowUpdateNotice(string message)
+    {
+        _icon.BalloonTipTitle = "Pane update";
+        _icon.BalloonTipText = message;
+        _icon.ShowBalloonTip(5000);
     }
 
     private static Icon LoadIcon()

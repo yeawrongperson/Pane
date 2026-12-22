@@ -23,6 +23,13 @@ internal static class PaneSetup
     [STAThread]
     private static int Main(string[] args)
     {
+        if (args.Length > 0 && args[0] == "--apply-update") return PaneUpdateWorker.Run(args);
+        if (args.Length == 1 && args[0] == "--close-for-update")
+        {
+            try { return PaneUpdateShutdown.RequestAndWait(); }
+            catch { return 1; }
+        }
+
         if (args.Length == 1 && args[0] == "--check")
             return PanePrerequisites.AreInstalled ? 0 : 1;
 

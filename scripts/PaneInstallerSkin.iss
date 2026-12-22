@@ -182,6 +182,7 @@ begin
   Feature.Caption := '01   Choose your installation folder'+#13#10#13#10+
     '02   Add the shortcuts you want'+#13#10#13#10+'03   Find your new favorite view';
   Feature.Font.Color := $D6C6BD;
+  ConfigureMaintenanceWelcome(Feature);
   PanePositionLabel(WizardForm.FinishedHeadingLabel, 65, 24);
   PanePositionLabel(WizardForm.FinishedLabel, 162, 11);
   WizardForm.RunList.SetBounds(ScaleX(32), ScaleY(325), WizardForm.OuterNotebook.Width-ScaleX(64), ScaleY(70));

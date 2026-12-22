@@ -6,6 +6,8 @@ public sealed record PaneStartupPreferences(bool StartMinimized = false)
 {
     public string? LiveAudioOutputId { get; init; }
     public bool ShowMonitorNames { get; init; }
+    public bool CheckForUpdatesOnLaunch { get; init; } = true;
+    public bool DownloadUpdatesAutomatically { get; init; }
 }
 
 public sealed class PaneStartupPreferenceStore(string path)

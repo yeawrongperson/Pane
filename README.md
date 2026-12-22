@@ -2,31 +2,44 @@
 
 ### Your desktop. In motion.
 
-Pane is a free, open source wallpaper manager for Windows 10 and 11. Use live wallpapers, slideshows or pictures on each monitor, then save the combination as a Setup.
+Live wallpapers, independent displays, saved Setups and updates inside the app for Windows.
 
-[**Download 0.4.15 Preview**](https://github.com/yeawrongperson/Pane/releases/tag/v0.4.15-preview) | [What's new](docs/releases/0.4.15-preview.md) | [Report an issue](https://github.com/yeawrongperson/Pane/issues) | [Website](https://zeiglerstudios.com)
+[**Download 0.4.19 Preview**](https://github.com/yeawrongperson/Pane/releases/tag/v0.4.19-preview) | [What's new](docs/releases/0.4.19-preview.md) | [Common questions](#common-questions) | [Report an issue](https://github.com/yeawrongperson/Pane/issues) | [Website](https://zeiglerstudios.com)
 
 ![Pane 0.4.15 with independent live wallpapers on three displays](docs/media/0.4.15-preview/pane-overview-clean.png)
 
 *Pane 0.4.15 running across three displays: Northern Lights Outpost, Fluid and Neon Heights.*
 
-## What Pane does
+## Make each display yours
 
-Put a live wallpaper on one monitor, a slideshow on another and a picture on a third. Save the arrangement as a **Setup** and switch between saved combinations.
+Give one screen a live scene, another a slideshow, and another a favorite photo. Save the whole arrangement as a **Setup**, then switch back to it without rebuilding each display's settings.
 
-- **Per-display control:** static images, independent slideshows, or live wallpapers.
-- **Live customization:** adjust controls in a separate window and see changes immediately.
-- **Setups:** save wallpaper choices, monitor layout, framing, background colors and live options.
-- **Fits your screens:** Fill, Fit, Stretch and Center, with previews based on the target display.
-- **Notification area:** closing the window keeps Pane running. Use Exit to stop it completely. Start minimized and monitor-name visibility can be changed in the Pane menu.
+* **Separate display controls:** static images, independent slideshows, or live wallpapers.
+* **Live customization:** adjust controls in a separate window and see changes immediately.
+* **Setups:** save wallpaper choices, monitor layout, framing, background colors and live options.
+* **Fits your screens:** Fill, Fit, Stretch and Center, with previews based on the target display.
+* **Stays out of the way:** closing the window keeps Pane running in the notification area. Use Exit to stop it completely.
 
-## Current release
+## New in 0.4.19: updates inside Pane
 
-**0.4.15 Preview** is the current public build. It includes eight live wallpapers, saved Setups, imports, live customization, and installer and portable downloads. Recent updates also cover wallpaper switching, previews and installation cleanup. See the [release notes](docs/releases/0.4.15-preview.md) for the full details.
+Pane now checks GitHub for newer releases when you open it. You can also choose **Check for updates now** from the Pane menu. Download the update, then choose **Restart and install** when you are ready. Pane saves your settings, installs the new version and reopens.
 
-## Included live wallpapers
+Launch checks are on by default. Automatic downloads are optional. Updates keep your saved Setups, wallpaper choices, monitor names, controls and imported wallpapers. Installed copies update in their existing folder, and portable copies stay in their extracted folder.
 
-The collection includes six 4K scenes, plus **Fluid** and **Fractured**. Fluid has Plasma, Storm and Soft ink looks, mouse trails, palettes and performance controls. It moves without music. Bass reaction is optional and off by default.
+This release also fixes live wallpapers that could fail to resume on additional displays after restarting. Setup supports update, repair and uninstall, with saved data kept by default. Read the [release notes](docs/releases/0.4.19-preview.md).
+
+**Already using 0.4.15 or earlier?** Update to 0.4.19 manually once to get the new update controls. Future releases can then be downloaded from inside Pane.
+
+## Fluid
+
+Smooth neon currents move, fold and mix on their own, with **Plasma**, **Storm** and **Soft ink** looks. Choose a palette, adjust the motion and brightness, or interact with mouse trails. Music is optional: bass reaction starts **off** and can be enabled in Customize.
+
+
+Fluid replaces the earlier Fluids Bass Plus animation. Confirmed older Northern Lights Outpost imports move to the current Open Lake scene, with saved palette and performance preferences retained.
+
+## A desktop worth leaving open
+
+The collection includes six 4K scenes, plus **Fluid** and **Fractured**. Northern Lights Outpost appears first in the live collection. Fluid uses smooth neon autoplay; its optional bass reaction starts off and can be enabled in Customize.
 
 <table>
   <tr>
@@ -41,9 +54,9 @@ The collection includes six 4K scenes, plus **Fluid** and **Fractured**. Fluid h
   </tr>
 </table>
 
-Audio-reactive scenes use Windows playback audio. Choose an output device when music plays somewhere other than the Windows default. Live wallpapers pause on displays covered by the foreground fullscreen app.
+Scenes that react to audio use Windows playback audio. Choose an output device when music plays somewhere other than the Windows default. Live wallpapers pause on displays covered by the foreground fullscreen app.
 
-The six 4K scenes include audio calibration, framing, quality/FPS, reduced motion and lighting tests. The controls available in Pane depend on the wallpaper. Imported packs can supply their own additional controls.
+The six 4K scenes include audio calibration, framing, quality/FPS, reduced motion and lighting tests. Custom colors and additional effect styling are reserved for separate Studio editions.
 
 ## Live controls and saved Setups
 
@@ -71,7 +84,7 @@ Customize a live wallpaper in its own window while keeping the main app open. Ch
 
 ## Bring your own wallpapers
 
-Use **Gallery > Add**, or drop files, folders or a browser link onto Pane. Import HTML wallpapers, compatible Lively ZIP packs, folders, MP4, M4V, WebM and GIF files. Web and direct-media links load from their original addresses.
+Use **Gallery > Add**, or drop files, folders or a browser link onto Pane. Import HTML wallpapers, compatible Lively ZIP packs, folders, MP4, M4V, WebM and GIF files. Web and direct media links load from their original addresses.
 
 ![The live wallpaper gallery in Pane 0.4.15](docs/media/0.4.15-preview/pane-gallery-clean.png)
 
@@ -81,38 +94,70 @@ Gallery menus let you select, customize, show files, remove or restore wallpaper
 
 **Windows 10 build 19041 or later / Windows 11 | x64 | Preview software**
 
-[**Pane 0.4.15 Preview**](https://github.com/yeawrongperson/Pane/releases/tag/v0.4.15-preview) includes the new Fluid animation, current wallpaper collection and installer fixes. Choose the installer or portable ZIP below.
+[**Pane 0.4.19 Preview**](https://github.com/yeawrongperson/Pane/releases/tag/v0.4.19-preview) includes the updater, live wallpaper restore fixes and the full wallpaper collection. Choose the installer or portable ZIP below.
 
 | Download | Best for | How it works |
 | --- | --- | --- |
-| [**Windows installer**](https://github.com/yeawrongperson/Pane/releases/download/v0.4.15-preview/Pane-0.4.15-preview-win-x64-Setup.exe) | A standard app installation | Installs for your Windows account, adds a Start menu shortcut and Windows uninstall entry. A desktop shortcut is optional. |
-| [**Portable ZIP**](https://github.com/yeawrongperson/Pane/releases/download/v0.4.15-preview/Pane-0.4.15-preview-win-x64.zip) | Running from an extracted folder | Extract the complete ZIP. Run `Pane Runtime Setup.exe` if runtimes need preparation, then open `Pane.exe`. |
+| [**Windows installer**](https://github.com/yeawrongperson/Pane/releases/download/v0.4.19-preview/Pane-0.4.19-preview-win-x64-Setup.exe) | A standard app installation | Installs for your Windows account, adds a Start menu shortcut and Windows uninstall entry. A desktop shortcut is optional. |
+| [**Portable ZIP**](https://github.com/yeawrongperson/Pane/releases/download/v0.4.19-preview/Pane-0.4.19-preview-win-x64.zip) | Running from an extracted folder | Extract the complete ZIP. Run `Pane Runtime Setup.exe` if runtimes need preparation, then open `Pane.exe`. |
 
 Setup prepares Microsoft's Visual C++ x64 and WebView2 runtimes when needed. Internet access is required for that step. .NET and Windows App SDK components are bundled. Ordinary Pane launches do not repeat runtime preparation.
 
 ### A note about preview downloads
 
-Pane previews are unsigned. Windows may show an unrecognized-publisher or uncommon-download prompt. A Defender detection reported during 0.4.13 testing remains documented in the [download notice](docs/security/2026-12-17-github-security-notice.md), along with the investigation and its limits. Do not disable protection or add exclusions to run a blocked download.
+During 0.4.13 testing, one Windows 11 VM flagged the installer in Defender. **We suspect a false positive:** local Defender scans reported no threats, the reviewed code did not identify credential theft, hidden remote command handling or code that disables antivirus protection, and local app/helper rebuilds matched the reviewed binaries. Microsoft has not confirmed that assessment. Read the [short download notice](docs/security/2026-12-17-github-security-notice.md) or the [technical review](docs/security/2026-12-17-code-review.md) for the evidence and remaining maintenance work.
+
+The preview is currently unsigned, so Windows may also show an uncommon download or unrecognized publisher prompt. That reputation warning is different from a malware detection. Do not disable protection or add exclusions to run a blocked download.
 
 ## Updates and removal
 
 Installer and portable copies share configuration under `%LOCALAPPDATA%\Pane`. Updates retain saved Setups and preferences.
 
+Open the Pane menu to check for updates, change launch checks, or enable automatic downloads. Pane asks before closing to install, then reopens with your saved desktop settings. Installed copies update in place, and portable copies stay portable. Temporary update downloads are cleaned up. Earlier public versions require one manual update to get these controls.
+
+Reopening Setup offers Repair / reinstall, Update Pane when the setup is newer, and Uninstall Pane. Repair replaces program files while keeping your saved desktop configuration.
+
+Setup can ask Pane to save and close automatically. Compatible installed runtimes skip preparation. Saved live wallpapers now resume correctly across additional displays after restarting.
+
 To uninstall an installed copy, exit Pane from its notification-area menu, then remove it through Windows **Apps**. Saved data is kept by default. Select **Also remove all saved Pane data** to remove Pane's Setups, preferences, imported copies, caches and logs. Original images and shared Microsoft runtimes remain intact. Empty installation folders are removed; unrelated files are preserved.
 
 For a portable copy, exit Pane and delete the extracted folder. Keep the shared data folder if another copy of Pane still uses it. See [release testing](docs/RELEASE_TESTING.md) for the full install/removal behavior.
 
-## Feedback
+## Common questions
 
-If something fails, [open an issue](https://github.com/yeawrongperson/Pane/issues) with your Pane version, Windows version, monitor resolutions and scaling, and the steps that caused it. For startup or live wallpaper problems, include a report from **Pane > Diagnostics** after checking it for personal paths.
+### Do I need to download updates manually?
 
-Older release notes describe the builds they shipped with. They are kept as history; use the current download links above for 0.4.15. Experimental builds are separate from the public release.
+Install 0.4.19 manually once if you are coming from 0.4.15 or earlier. After that, Pane can check for and download newer releases from its menu. Launch checks are on by default, automatic downloads are optional, and you choose when to restart and install.
+
+### Will an update reset my wallpapers or settings?
+
+Updates keep saved Setups, monitor names, wallpaper choices, live controls and imported wallpapers. Repair also keeps saved data. Uninstall only removes it when you select **Also remove all saved Pane data**.
+
+### Should I use the installer or portable ZIP?
+
+Use the installer for a Start menu shortcut and a Windows uninstall entry. Use the portable ZIP to run Pane from an extracted folder. Keep every file together, including `Pane Runtime Setup.exe`. Both versions use the same saved data folder, so separate copies share settings.
+
+### Do I need Lively Wallpaper installed?
+
+No. Pane runs the included scenes itself and can import compatible Lively wallpaper packs. Live wallpapers require Microsoft's WebView2 Runtime, which Setup prepares when needed.
+
+### Does Pane support Windows 10?
+
+Yes. Pane supports Windows 10 build 19041 or newer and Windows 11 on x64 PCs.
+
+### Why does Pane keep running after I close its window?
+
+Closing the main window leaves Pane in the notification area so your wallpapers keep running. Choose **Exit Pane** from the tray menu to stop it completely.
+
+### What should I include in a bug report?
+
+Include your Pane version, Windows version, display layout and the steps that reproduce the problem. For live wallpaper issues, open **Pane > Diagnostics** and review the report before sharing it in a [GitHub issue](https://github.com/yeawrongperson/Pane/issues).
 
 ## Source, credits and development
 
-Pane is written in C# with WinUI 3 and the Windows App SDK. The current source targets .NET 8; supported-runtime upgrades are tracked in the [review](docs/security/2026-12-17-code-review.md). The source is GPL-3.0; see [LICENSE](LICENSE).
+Pane is written in C# with WinUI 3 and the Windows App SDK. The current source targets .NET 8; runtime upgrades are tracked in the [review](docs/security/2026-12-17-code-review.md). The source is GPL-3.0; see [LICENSE](LICENSE).
 
-Fluid and Fractured adapt MIT-licensed work by Pavel Dobryakov, rocksdanister and Maksim Surguy. See [third-party notices](THIRD_PARTY_NOTICES.md) for source links and license text.
+Fluid and Fractured adapt MIT licensed work by Pavel Dobryakov, rocksdanister and Maksim Surguy. See [third party notices](THIRD_PARTY_NOTICES.md) for source links and license text.
 
 Development uses Visual Studio with Windows App SDK support and the matching .NET SDK. From a Developer PowerShell:
 
@@ -123,4 +168,6 @@ dotnet test tests/Wallflow.Core.Tests/Wallflow.Core.Tests.csproj
 ```
 
 Build release packages with `.\scripts\release.ps1`. Read [release testing](docs/RELEASE_TESTING.md) and [code signing](docs/CODE_SIGNING.md) before distributing a build.
+
+
 

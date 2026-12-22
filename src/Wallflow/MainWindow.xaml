@@ -1,6 +1,6 @@
 <Window x:Class="Wallflow.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d" Title="Pane">
  <Grid x:Name="RootGrid" Background="{StaticResource BackgroundBrush}" AllowDrop="True" DragOver="LiveImport_DragOver" Drop="LiveImport_Drop">
-    <Grid.RowDefinitions><RowDefinition Height="56"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <Grid.RowDefinitions><RowDefinition Height="56"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
   <Grid x:Name="AppTitleBar" Padding="20,0">
    <Button x:Name="PaneMenuButton" Style="{StaticResource SetupHeaderButtonStyle}" Padding="8,5,10,5" Click="PaneMenuButton_Click" AutomationProperties.Name="Open Pane settings">
     <Button.Flyout>
@@ -14,10 +14,10 @@
         <Setter Property="Padding" Value="16"/>
        </Style>
       </Flyout.FlyoutPresenterStyle>
-      <StackPanel Width="300" Spacing="12">
+      <ScrollViewer MaxHeight="600" VerticalScrollBarVisibility="Auto"><StackPanel Width="300" Spacing="12">
        <StackPanel Spacing="3">
         <TextBlock Text="Settings" FontSize="18" FontWeight="SemiBold"/>
-        <TextBlock Text="Startup and appearance" FontSize="12" Foreground="{StaticResource SecondaryTextBrush}"/>
+        <TextBlock Text="Startup, appearance and updates" FontSize="12" Foreground="{StaticResource SecondaryTextBrush}"/>
        </StackPanel>
        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="13" Padding="13,11">
         <Grid>
@@ -40,8 +40,15 @@
         </Grid>
        </Border>
        <TextBlock x:Name="StartupPreferenceSaveError" Text="Pane couldn't save that setting." FontSize="12" Foreground="#FFFF7B86" TextWrapping="Wrap" Visibility="Collapsed"/>
+       <Border Height="1" Background="{StaticResource BorderBrush}"/>
+       <TextBlock Text="Updates" FontWeight="SemiBold"/>
+       <TextBlock x:Name="UpdateVersionText" FontSize="12" Foreground="{StaticResource SecondaryTextBrush}"/>
+       <ToggleSwitch x:Name="CheckUpdatesToggle" Header="Check for updates on launch" Toggled="UpdatePreference_Toggled"/>
+       <ToggleSwitch x:Name="AutoDownloadUpdatesToggle" Header="Download updates automatically" Toggled="UpdatePreference_Toggled"/>
+       <TextBlock Text="Pane asks before closing to install an update." FontSize="12" Foreground="{StaticResource SecondaryTextBrush}" TextWrapping="Wrap"/>
+       <Button x:Name="CheckUpdatesButton" Content="Check for updates now" Click="CheckUpdates_Click" HorizontalAlignment="Stretch"/>
        <Button Content="Diagnostics" Click="Diagnostics_Click" HorizontalAlignment="Stretch"/>
-      </StackPanel>
+      </StackPanel></ScrollViewer>
      </Flyout>
     </Button.Flyout>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="10">
@@ -51,7 +58,14 @@
     </StackPanel>
    </Button>
   </Grid>
-  <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalContentAlignment="Stretch"><Grid><Grid x:Name="MainContentLayout" MaxWidth="1080" MinWidth="860" Padding="24,10,24,12" HorizontalAlignment="Stretch"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <InfoBar x:Name="UpdateNotice" Grid.Row="1" Margin="24,0,24,8" IsOpen="False" Severity="Informational" IsClosable="True">
+   <InfoBar.ActionButton><Button x:Name="UpdateActionButton" Content="View update" Click="UpdateAction_Click"/></InfoBar.ActionButton>
+   <StackPanel Orientation="Horizontal" Spacing="12">
+    <ProgressBar x:Name="UpdateProgress" Width="200" Visibility="Collapsed"/>
+    <Button x:Name="CancelUpdateDownloadButton" Content="Cancel download" Visibility="Collapsed" Click="CancelUpdateDownload_Click"/>
+   </StackPanel>
+  </InfoBar>
+  <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalContentAlignment="Stretch"><Grid><Grid x:Name="MainContentLayout" MaxWidth="1080" MinWidth="860" Padding="24,10,24,12" HorizontalAlignment="Stretch"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <StackPanel>
      <Button x:Name="SetupSwitcherButton" Style="{StaticResource SetupHeaderButtonStyle}" AutomationProperties.Name="Open setups" Click="SetupSwitcherButton_Click">
@@ -149,8 +163,8 @@
       </Grid>
      </Grid></Grid></Border>
    </Grid></Grid></ScrollViewer>
-  <Grid x:Name="SetupPanelDismissLayer" Grid.RowSpan="2" Background="#01000000" Visibility="Collapsed" Canvas.ZIndex="25" PointerPressed="SetupPanelDismissLayer_PointerPressed"/>
-  <Grid x:Name="SetupPanel" Grid.RowSpan="2" Width="420" MaxHeight="560" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed" Canvas.ZIndex="30">
+  <Grid x:Name="SetupPanelDismissLayer" Grid.RowSpan="3" Background="#01000000" Visibility="Collapsed" Canvas.ZIndex="25" PointerPressed="SetupPanelDismissLayer_PointerPressed"/>
+  <Grid x:Name="SetupPanel" Grid.RowSpan="3" Width="420" MaxHeight="560" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed" Canvas.ZIndex="30">
    <Grid x:Name="SetupPanelShadowHost" IsHitTestVisible="False"/>
    <Border x:Name="SetupPanelSurface" CornerRadius="20" Background="{StaticResource PopupBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -160,7 +174,7 @@
     </Grid>
    </Border>
   </Grid>
-  <Border x:Name="SetupStatusSurface" Grid.RowSpan="2" Style="{StaticResource FloatingStatusStyle}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="24" Opacity="0" Visibility="Collapsed" Canvas.ZIndex="20">
+  <Border x:Name="SetupStatusSurface" Grid.RowSpan="3" Style="{StaticResource FloatingStatusStyle}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="24" Opacity="0" Visibility="Collapsed" Canvas.ZIndex="20">
    <Border.RenderTransform><CompositeTransform x:Name="SetupStatusTransform" TranslateY="8"/></Border.RenderTransform>
    <StackPanel Orientation="Horizontal" Spacing="14"><TextBlock x:Name="SetupStatusText" VerticalAlignment="Center" FontWeight="SemiBold"/><Button x:Name="SetupUndoButton" Content="Undo" Click="SetupUndo_Click" Style="{StaticResource SetupStatusActionButtonStyle}"/></StackPanel>
   </Border>

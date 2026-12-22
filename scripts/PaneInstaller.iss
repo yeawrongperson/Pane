@@ -95,6 +95,7 @@ var
   PrerequisitesReady: Boolean;
   RemoveSavedData: Boolean;
 
+#include "PaneInstallerMaintenance.iss"
 #include "PaneInstallerSkin.iss"
 
 function InstallFolderIsData: Boolean;
@@ -112,6 +113,15 @@ var
   ExitCode: Integer;
 begin
   Result := '';
+  if MaintenanceAvailable then
+  begin
+    if MaintenanceOlderSetup then
+    begin
+      Result := 'A newer version of Pane is already installed. Use its setup to repair or update it.';
+      Exit;
+    end;
+    WizardForm.DirEdit.Text := MaintenanceDirectory;
+  end;
   if InstallFolderIsData then
   begin
     Result := 'Choose an application folder outside Pane''s saved-data folder (%LOCALAPPDATA%\Pane).';
@@ -121,10 +131,32 @@ begin
   Helper := ExpandConstant('{tmp}\Pane Runtime Setup.exe');
   if not Exec(Helper, '--check-running', '', SW_HIDE, ewWaitUntilTerminated, ExitCode) or (ExitCode <> 0) then
   begin
-    Result := 'Exit Pane from its notification-area menu, then click Retry.';
-    Exit;
+    if WizardSilent then
+    begin
+      Result := 'Pane is still running. Close it before continuing the update.';
+      Exit;
+    end;
+    if TaskDialogMsgBox('Close Pane and continue?',
+      'Pane will save your Setup and wallpaper settings, then close so Setup can replace its program files.',
+      mbConfirmation, MB_OKCANCEL, ['Save and close Pane', 'Cancel'], 0) <> IDOK then
+    begin
+      Result := 'Update paused. Pane is still open.';
+      Exit;
+    end;
+    if not Exec(Helper, '--close-for-update', '', SW_HIDE, ewWaitUntilTerminated, ExitCode) or (ExitCode <> 0) then
+    begin
+      if ExitCode = 2 then
+        Result := 'This older version needs to be exited once from its notification-area menu. Newer Pane versions can save and close automatically for Setup.'
+      else Result := 'Pane could not finish saving and closing. Check its save message, then click Retry.';
+      Exit;
+    end;
   end;
   if PrerequisitesReady then Exit;
+  if Exec(Helper, '--check', '', SW_HIDE, ewWaitUntilTerminated, ExitCode) and (ExitCode = 0) then
+    begin
+      PrerequisitesReady := True;
+      Exit;
+    end;
   WizardForm.StatusLabel.Caption := 'Preparing Microsoft runtimes...';
   if not Exec(Helper, '--prepare', '', SW_SHOW, ewWaitUntilTerminated, ExitCode) then
     Result := 'Windows could not start the Microsoft runtime preparation helper.'

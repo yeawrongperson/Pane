@@ -220,13 +220,13 @@ try {
     $setupCompiler = Join-Path (Split-Path $msbuild) 'Roslyn\csc.exe'
     $framework48 = Join-Path ${env:ProgramFiles(x86)} 'Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8'
     $setupPath = Join-Path $publishDirectory 'Pane Runtime Setup.exe'
-    $setupReferences = @('mscorlib.dll', 'System.dll', 'System.Core.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll') |
+    $setupReferences = @('mscorlib.dll', 'System.dll', 'System.Core.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll', 'System.IO.Compression.dll', 'System.IO.Compression.FileSystem.dll') |
         ForEach-Object { "/reference:$(Join-Path $framework48 $_)" }
     Invoke-Native $setupCompiler (@('/nologo', '/noconfig', '/nostdlib+', '/langversion:latest', '/target:winexe',
         '/platform:x64', '/optimize+', '/deterministic+', "/out:$setupPath", "/win32icon:$(Join-Path $repoRoot 'src\Wallflow\Assets\Pane.ico')") +
         $setupReferences + @((Join-Path $repoRoot 'scripts\PaneSetup.cs'), (Join-Path $repoRoot 'src\Wallflow\PanePrerequisites.cs'),
             (Join-Path $repoRoot 'src\Wallflow\PaneRuntimePolicy.cs'), (Join-Path $repoRoot 'scripts\PaneRemoval.cs'),
-            (Join-Path $repoRoot 'scripts\PaneSetupDownload.cs'), (Join-Path $repoRoot 'scripts\PaneSetupVisuals.cs'), (Join-Path $repoRoot 'scripts\PaneProgressRenderer.cs')))
+            (Join-Path $repoRoot 'scripts\PaneSetupDownload.cs'), (Join-Path $repoRoot 'scripts\PaneSetupVisuals.cs'), (Join-Path $repoRoot 'scripts\PaneProgressRenderer.cs'), (Join-Path $repoRoot 'scripts\PaneUpdateWorker.cs'), (Join-Path $repoRoot 'src\Wallflow\PaneUpdateShutdown.cs')))
 
     $publishItems = Get-ChildItem -LiteralPath $publishDirectory -Force | Where-Object { $_.Extension -notin '.pdb','.xml' }
     foreach ($publishItem in $publishItems) {
