@@ -2,9 +2,9 @@
 
 ### Your desktop. In motion.
 
-Live wallpapers, independent displays, and saved desktop Setups for Windows.
+Live wallpapers, independent displays, saved Setups and updates inside the app for Windows.
 
-[**Download 0.4.19 Preview**](https://github.com/yeawrongperson/Pane/releases/tag/v0.4.19-preview) | [What's new](docs/releases/0.4.19-preview.md) | [Report an issue](https://github.com/yeawrongperson/Pane/issues)
+[**Download 0.4.19 Preview**](https://github.com/yeawrongperson/Pane/releases/tag/v0.4.19-preview) | [What's new](docs/releases/0.4.19-preview.md) | [Common questions](#common-questions) | [Report an issue](https://github.com/yeawrongperson/Pane/issues) | [Website](https://zeiglerstudios.com)
 
 ![Pane 0.4.15 with independent live wallpapers on three displays](docs/media/0.4.15-preview/pane-overview-clean.png)
 
@@ -39,7 +39,7 @@ Fluid replaces the earlier Fluids Bass Plus animation. Confirmed older Northern 
 
 ## A desktop worth leaving open
 
-The included collection includes six 4K scenes, plus **Fluid** and **Fractured**. Northern Lights Outpost appears first in the live collection. Fluid uses smooth neon autoplay; its optional bass reaction starts off and can be enabled in Customize.
+The collection includes six 4K scenes, plus **Fluid** and **Fractured**. Northern Lights Outpost appears first in the live collection. Fluid uses smooth neon autoplay; its optional bass reaction starts off and can be enabled in Customize.
 
 <table>
   <tr>
@@ -117,11 +117,41 @@ Open the Pane menu to check for updates, change launch checks, or enable automat
 
 Reopening Setup offers Repair / reinstall, Update Pane when the setup is newer, and Uninstall Pane. Repair replaces program files while keeping your saved desktop configuration.
 
-Setup can ask Pane to save and close automatically. Compatible installed runtimes skip preparation. Live wallpaper startup now uses the desktop window's DPI context, correcting the additional display restore failure reproduced during testing.
+Setup can ask Pane to save and close automatically. Compatible installed runtimes skip preparation. Saved live wallpapers now resume correctly across additional displays after restarting.
 
 To uninstall an installed copy, exit Pane from its notification-area menu, then remove it through Windows **Apps**. Saved data is kept by default. Select **Also remove all saved Pane data** to remove Pane's Setups, preferences, imported copies, caches and logs. Original images and shared Microsoft runtimes remain intact. Empty installation folders are removed; unrelated files are preserved.
 
 For a portable copy, exit Pane and delete the extracted folder. Keep the shared data folder if another copy of Pane still uses it. See [release testing](docs/RELEASE_TESTING.md) for the full install/removal behavior.
+
+## Common questions
+
+### Do I need to download updates manually?
+
+Install 0.4.19 manually once if you are coming from 0.4.15 or earlier. After that, Pane can check for and download newer releases from its menu. Launch checks are on by default, automatic downloads are optional, and you choose when to restart and install.
+
+### Will an update reset my wallpapers or settings?
+
+Updates keep saved Setups, monitor names, wallpaper choices, live controls and imported wallpapers. Repair also keeps saved data. Uninstall only removes it when you select **Also remove all saved Pane data**.
+
+### Should I use the installer or portable ZIP?
+
+Use the installer for a Start menu shortcut and a Windows uninstall entry. Use the portable ZIP to run Pane from an extracted folder. Keep every file together, including `Pane Runtime Setup.exe`. Both versions use the same saved data folder, so separate copies share settings.
+
+### Do I need Lively Wallpaper installed?
+
+No. Pane runs the included scenes itself and can import compatible Lively wallpaper packs. Live wallpapers require Microsoft's WebView2 Runtime, which Setup prepares when needed.
+
+### Does Pane support Windows 10?
+
+Yes. Pane supports Windows 10 build 19041 or newer and Windows 11 on x64 PCs.
+
+### Why does Pane keep running after I close its window?
+
+Closing the main window leaves Pane in the notification area so your wallpapers keep running. Choose **Exit Pane** from the tray menu to stop it completely.
+
+### What should I include in a bug report?
+
+Include your Pane version, Windows version, display layout and the steps that reproduce the problem. For live wallpaper issues, open **Pane > Diagnostics** and review the report before sharing it in a [GitHub issue](https://github.com/yeawrongperson/Pane/issues).
 
 ## Source, credits and development
 
