@@ -79,7 +79,7 @@ internal static class FluidPreview
             Directory.CreateDirectory(root);
             File.WriteAllText(outputPreference, JsonSerializer.Serialize(selected.Id));
             level.Value = 0;
-            audioStatus.Text = "Listening — waiting for sound";
+            audioStatus.Text = "Listening - waiting for sound";
             form.Text = "Pane bass preview - " + selected.Name;
             await SendOptionAsync("bassReact", false);
             if (revision == audioRevision && !closing) await SendOptionAsync("bassReact", react.Checked);
@@ -146,7 +146,7 @@ internal static class FluidPreview
                 var samples = bands.RootElement.EnumerateArray().Skip(2).Take(8).Select(v => v.GetDouble()).ToArray();
                 var rms = Math.Sqrt(samples.Select(v => v * v).DefaultIfEmpty().Average());
                 level.Value = Math.Clamp((int)(rms / (rms + 0.035) * 1000), 0, 1000);
-                audioStatus.Text = rms > 0.001 ? "Receiving bass" : "Receiving audio — little bass";
+                audioStatus.Text = rms > 0.001 ? "Receiving bass" : "Receiving audio - little bass";
                 var response = await controller.CoreWebView2.ExecuteScriptAsync($"livelyAudioListener({spectrum}); JSON.stringify({{push:bassMotion.push,swell:bassMotion.swell,speed:bassMotion.speed}})");
                 if (JsonSerializer.Deserialize<string>(response) is { } responseJson)
                 {
@@ -154,7 +154,7 @@ internal static class FluidPreview
                     var push = motion.RootElement.GetProperty("push").GetDouble();
                     var swell = motion.RootElement.GetProperty("swell").GetDouble();
                     var speed = motion.RootElement.GetProperty("speed").GetDouble();
-                    audioStatus.Text = $"Flow {speed:F2}× — kick {push:P0}, bass {swell:P0}";
+                    audioStatus.Text = $"Flow {speed:F2}× - kick {push:P0}, bass {swell:P0}";
                 }
             }
             catch (Exception error)

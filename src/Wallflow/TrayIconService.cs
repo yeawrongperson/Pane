@@ -18,7 +18,7 @@ internal sealed class TrayIconService : IDisposable
 
         _icon = new System.Windows.Forms.NotifyIcon
         {
-            Text = "Pane — per-monitor wallpaper",
+            Text = "Pane - per-monitor wallpaper",
             Icon = LoadIcon(),
             ContextMenuStrip = menu,
             Visible = true
