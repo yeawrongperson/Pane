@@ -5,7 +5,7 @@
 ### Your desktop. In motion.
 
 A free, open source wallpaper manager for Windows 10 and 11.<br>
-Live scenes, slideshows and pictures on your displays, saved just the way you like them.
+Set live wallpapers, slideshows or static images independently on each display.
 
 **[Download for Windows](https://github.com/yeawrongperson/Pane/releases/download/v0.4.20-preview/Pane-0.4.20-preview-win-x64-Setup.exe)** &nbsp; | &nbsp; [Portable ZIP](https://github.com/yeawrongperson/Pane/releases/download/v0.4.20-preview/Pane-0.4.20-preview-win-x64.zip) &nbsp; | &nbsp; [Release notes](docs/releases/0.4.20-preview.md)
 
@@ -26,7 +26,7 @@ Live scenes, slideshows and pictures on your displays, saved just the way you li
 | [**Windows installer**](https://github.com/yeawrongperson/Pane/releases/download/v0.4.20-preview/Pane-0.4.20-preview-win-x64-Setup.exe) | You want a normal installation, Start menu shortcut and Windows uninstall entry. | Run Setup, then open Pane. |
 | [**Portable ZIP**](https://github.com/yeawrongperson/Pane/releases/download/v0.4.20-preview/Pane-0.4.20-preview-win-x64.zip) | You want to run Pane from an extracted folder. | Extract everything. Run `Pane Runtime Setup.exe` if runtimes need preparation, then open `Pane.exe`. |
 
-Setup prepares Microsoft's Visual C++ x64 and WebView2 runtimes when needed. Internet access is required for that step. .NET and Windows App SDK components are bundled.
+Setup prepares Microsoft's Visual C++ x64 runtime and WebView2 when needed. Live wallpapers require WebView2 144.0.3719.77 or newer. Static wallpapers and slideshows do not require WebView2. Internet access may be needed to install or update these runtimes. .NET and Windows App SDK components are bundled.
 
 This is an unsigned preview. See the [download notice](docs/security/2026-12-17-github-security-notice.md) for Windows warnings and the earlier Defender report. [Checksums and all downloads](https://github.com/yeawrongperson/Pane/releases/tag/v0.4.20-preview).
 
@@ -131,9 +131,23 @@ Include your Pane version, Windows version, monitor resolutions and scaling, and
 ### Common questions
 
 <details>
+<summary><strong>Do WebP images need special encoding settings?</strong></summary>
+
+No. Pane 0.4.20 fixes the WebP decoding problem reported in [issue #20](https://github.com/yeawrongperson/Pane/issues/20). Normal WebP images work in static wallpaper and slideshow modes. If an image still fails, please report it with the file format and the steps to reproduce the problem.
+
+</details>
+
+<details>
+<summary><strong>Does Pane support Windows display scaling?</strong></summary>
+
+Pane 0.4.20 uses per-monitor V2 DPI awareness. Scaling changes between 100%, 150%, 175% and 200% were tested on Windows 10 without visible application or live wallpaper issues. Windows 11 VM testing also passed through 200%. Physical mixed-DPI configurations still need more testing.
+
+</details>
+
+<details>
 <summary><strong>Do I need Lively Wallpaper installed?</strong></summary>
 
-No. Pane runs the included scenes itself and can import compatible Lively wallpaper packs. Live wallpapers require Microsoft's WebView2 Runtime, which Setup prepares when needed.
+No. Pane runs the included scenes itself and can import compatible Lively wallpaper packs. Live wallpapers require Microsoft's WebView2 Runtime (144.0.3719.77 or newer), which Setup prepares when needed.
 
 </details>
 
@@ -172,7 +186,7 @@ Pane is free and open source under [GPL-3.0](LICENSE). Fluid and Fractured adapt
 <details>
 <summary><strong>Build from source</strong></summary>
 
-Pane uses C#, WinUI 3, the Windows App SDK and .NET 10. Development requires the .NET 10 SDK. Visual Studio is optional; use a version that supports .NET 10. Runtime upgrades are tracked in the [technical review](docs/security/2026-12-17-code-review.md).
+Pane uses C#, WinUI 3, the Windows App SDK and .NET 10. Development requires the .NET 10 SDK. Visual Studio is optional; use a version that supports .NET 10. See the [technical review](docs/security/2026-12-17-code-review.md) for the earlier dependency and security findings.
 
 ```powershell
 dotnet restore Wallflow.slnx
