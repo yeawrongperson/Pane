@@ -6,9 +6,9 @@ namespace Wallflow;
 // Also compiled into the .NET Framework setup launcher.
 internal static class PaneRuntimePolicy
 {
-    // Full API compatibility for our WebView2 SDK 1.0.2903.40 (Windows App SDK 1.7).
-    // https://learn.microsoft.com/microsoft-edge/webview2/release-notes/sdk/1-0-2903-40
-    internal static readonly Version MinimumWebView2 = new Version(131, 0, 2903, 40);
+    // Full API compatibility for our WebView2 SDK 1.0.3719.77 (Windows App SDK 2.7).
+    // https://learn.microsoft.com/microsoft-edge/webview2/release-notes/sdk/1-0-3719-77
+    internal static readonly Version MinimumWebView2 = new Version(144, 0, 3719, 77);
     internal static readonly Version MinimumVisualCpp = new Version(14, 0, 0, 0);
     internal const int VisualCppAlreadyInstalled = unchecked((int)0x80070666);
     internal const int WebView2AlreadyInstalled = unchecked((int)0x80040C01);

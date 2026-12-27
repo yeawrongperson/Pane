@@ -7,7 +7,7 @@
 A free, open source wallpaper manager for Windows 10 and 11.<br>
 Live scenes, slideshows and pictures on your displays, saved just the way you like them.
 
-**[Download for Windows](https://github.com/yeawrongperson/Pane/releases/download/v0.4.19-preview/Pane-0.4.19-preview-win-x64-Setup.exe)** &nbsp; | &nbsp; [Portable ZIP](https://github.com/yeawrongperson/Pane/releases/download/v0.4.19-preview/Pane-0.4.19-preview-win-x64.zip) &nbsp; | &nbsp; [Release notes](docs/releases/0.4.19-preview.md)
+**[Download for Windows](https://github.com/yeawrongperson/Pane/releases/download/v0.4.20-preview/Pane-0.4.20-preview-win-x64-Setup.exe)** &nbsp; | &nbsp; [Portable ZIP](https://github.com/yeawrongperson/Pane/releases/download/v0.4.20-preview/Pane-0.4.20-preview-win-x64.zip) &nbsp; | &nbsp; [Release notes](docs/releases/0.4.20-preview.md)
 
 [Features](#features) &nbsp; | &nbsp; [Wallpapers](#included-wallpapers) &nbsp; | &nbsp; [Updates](#updates) &nbsp; | &nbsp; [Help](#help)
 
@@ -19,16 +19,16 @@ Live scenes, slideshows and pictures on your displays, saved just the way you li
 
 ## Download
 
-**0.4.19 Preview** | Windows 10 build 19041 or newer / Windows 11 | x64
+**0.4.20 Preview** | Windows 10 build 19041 or newer / Windows 11 | x64
 
 | Version | Choose this if | Getting started |
 | --- | --- | --- |
-| [**Windows installer**](https://github.com/yeawrongperson/Pane/releases/download/v0.4.19-preview/Pane-0.4.19-preview-win-x64-Setup.exe) | You want a normal installation, Start menu shortcut and Windows uninstall entry. | Run Setup, then open Pane. |
-| [**Portable ZIP**](https://github.com/yeawrongperson/Pane/releases/download/v0.4.19-preview/Pane-0.4.19-preview-win-x64.zip) | You want to run Pane from an extracted folder. | Extract everything. Run `Pane Runtime Setup.exe` if runtimes need preparation, then open `Pane.exe`. |
+| [**Windows installer**](https://github.com/yeawrongperson/Pane/releases/download/v0.4.20-preview/Pane-0.4.20-preview-win-x64-Setup.exe) | You want a normal installation, Start menu shortcut and Windows uninstall entry. | Run Setup, then open Pane. |
+| [**Portable ZIP**](https://github.com/yeawrongperson/Pane/releases/download/v0.4.20-preview/Pane-0.4.20-preview-win-x64.zip) | You want to run Pane from an extracted folder. | Extract everything. Run `Pane Runtime Setup.exe` if runtimes need preparation, then open `Pane.exe`. |
 
 Setup prepares Microsoft's Visual C++ x64 and WebView2 runtimes when needed. Internet access is required for that step. .NET and Windows App SDK components are bundled.
 
-This is an unsigned preview. See the [download notice](docs/security/2026-12-17-github-security-notice.md) for Windows warnings and the earlier Defender report. [Checksums and all downloads](https://github.com/yeawrongperson/Pane/releases/tag/v0.4.19-preview).
+This is an unsigned preview. See the [download notice](docs/security/2026-12-17-github-security-notice.md) for Windows warnings and the earlier Defender report. [Checksums and all downloads](https://github.com/yeawrongperson/Pane/releases/tag/v0.4.20-preview).
 
 ## Features
 
@@ -97,19 +97,19 @@ Import HTML, compatible Lively ZIP packs, folders, MP4, M4V, WebM and GIF files.
 
 ## Updates
 
-### What's new in 0.4.19
+### What's new in 0.4.20
 
-* **Updates inside Pane:** check for releases, download an update and choose **Restart and install** when you are ready.
-* **Live wallpaper restoration:** saved scenes resume correctly across additional displays after restarting.
-* **Setup maintenance:** update, repair or uninstall an existing installation, with saved data kept by default.
+* **WebP compatibility:** fixed image application in static wallpapers and slideshows.
+* **Display scaling:** improved live wallpaper placement and window behavior at higher scaling percentages.
+* **Rendering and runtimes:** updated the image engine, bundled runtimes and WebView2 dependency handling.
 
-[Full 0.4.19 release notes](docs/releases/0.4.19-preview.md) | [Release history](docs/releases/README.md)
+[Full 0.4.20 release notes](docs/releases/0.4.20-preview.md) | [Release history](docs/releases/README.md)
 
 ### How to update
 
 Open the Pane menu and choose **Check for updates now**. Launch checks are on by default, and automatic downloads are optional. Pane saves your desktop settings before closing and reopens after installation. Installed copies update in place; portable copies stay in their extracted folder.
 
-**Coming from 0.4.15 or earlier?** Install 0.4.19 manually once to get the updater. Setups, monitor names, wallpaper choices, controls and imports are retained.
+**Coming from 0.4.15 or earlier?** Install 0.4.20 manually once to get the updater. Setups, monitor names, wallpaper choices, controls and imports are retained.
 
 <details>
 <summary><strong>Repair, uninstall and saved data</strong></summary>
@@ -172,11 +172,11 @@ Pane is free and open source under [GPL-3.0](LICENSE). Fluid and Fractured adapt
 <details>
 <summary><strong>Build from source</strong></summary>
 
-Pane uses C#, WinUI 3, the Windows App SDK and .NET 8. Development requires Visual Studio with Windows App SDK support and the matching .NET SDK. Runtime upgrades are tracked in the [technical review](docs/security/2026-12-17-code-review.md).
+Pane uses C#, WinUI 3, the Windows App SDK and .NET 10. Development requires the .NET 10 SDK. Visual Studio is optional; use a version that supports .NET 10. Runtime upgrades are tracked in the [technical review](docs/security/2026-12-17-code-review.md).
 
 ```powershell
 dotnet restore Wallflow.slnx
-msbuild Wallflow.slnx /p:Configuration=Debug /p:Platform=x64
+dotnet build Wallflow.slnx -c Debug -p:Platform=x64
 dotnet test tests/Wallflow.Core.Tests/Wallflow.Core.Tests.csproj
 ```
 

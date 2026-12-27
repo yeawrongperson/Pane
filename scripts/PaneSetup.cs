@@ -49,7 +49,10 @@ internal static class PaneSetup
             }
         }
 
-        var prepareOnly = args.Length == 1 && args[0] == "--prepare";
+        // Pane starts this when a live wallpaper needs a newer WebView2.
+        var webViewOnly = args.Length == 1 && args[0] == "--update-webview2";
+        if (webViewOnly && WebView2Ready) return 0;
+        var prepareOnly = webViewOnly || args.Length == 1 && args[0] == "--prepare";
 
         Application.EnableVisualStyles();
         if (args.Length == 1 && args[0] == "--preview")
@@ -79,7 +82,8 @@ internal static class PaneSetup
         {
             try
             {
-                var restart = await Task.Run(() => EnsureRuntimes(Report));
+                UseModernTls();
+                var restart = await Task.Run(() => webViewOnly ? UpdateWebView2(Report) : EnsureRuntimes(Report));
                 if (restart)
                 {
                     if (!prepareOnly) MessageBox.Show(progress, "Restart Windows to finish setting up the Microsoft runtimes, then run Pane Runtime Setup.exe again.", "Pane Runtime Setup");
@@ -87,7 +91,7 @@ internal static class PaneSetup
                 }
                 else
                 {
-                    if (!PanePrerequisites.AreInstalled)
+                    if (webViewOnly ? !WebView2Ready : !PanePrerequisites.AreInstalled)
                         throw new InvalidOperationException("Windows has not registered compatible Microsoft runtimes. Restart Windows and run Pane Runtime Setup.exe again.");
                     Record(prepareOnly ? "Prerequisites ready." : "Prerequisites ready. Launching Pane.");
                     if (!prepareOnly) Process.Start(new ProcessStartInfo(pane) { WorkingDirectory = Path.GetDirectoryName(pane), UseShellExecute = true });
@@ -105,25 +109,35 @@ internal static class PaneSetup
         return result;
     }
 
-    private static bool EnsureRuntimes(Action<string> report)
+    // Every download path needs this first.
+    private static void UseModernTls()
     {
         // The launcher is compiled directly with csc. Explicitly opt out of legacy
         // .NET networking defaults while allowing Windows to select modern TLS.
         AppContext.SetSwitch("Switch.System.Net.DontEnableSchUseStrongCrypto", false);
         AppContext.SetSwitch("Switch.System.Net.DontEnableSystemDefaultTlsVersions", false);
         ServicePointManager.SecurityProtocol = SecurityProtocolType.SystemDefault;
+    }
+
+    private static bool EnsureRuntimes(Action<string> report)
+    {
         Record($"Prerequisites checked. Visual C++ x64 {PanePrerequisites.VisualCppVersion ?? "missing"}. WebView2 Evergreen {PanePrerequisites.WebView2Version ?? "missing"}.");
         var restart = Install("Visual C++ x64", "vc_redist.x64.exe", VisualCppUrl,
             "/install /quiet /norestart", true, () => PanePrerequisites.VisualCppVersion,
             PaneRuntimePolicy.MinimumVisualCpp, PaneRuntimePolicy.VisualCppAlreadyInstalled, report,
             downloadFallbackUrl: VisualCppFallbackUrl);
-        // Invoke Microsoft's Evergreen updater even for a registered runtime. The
-        // updater owns version selection and subsequent shared-runtime updates.
-        restart |= Install("WebView2", "MicrosoftEdgeWebview2Setup.exe", WebView2Url,
+        return restart | UpdateWebView2(report);
+    }
+
+    private static bool WebView2Ready
+        => PaneRuntimePolicy.MeetsVersion(PanePrerequisites.WebView2Version, PaneRuntimePolicy.MinimumWebView2);
+
+    // Invoke Microsoft's Evergreen updater even for a registered runtime. The
+    // updater owns version selection and subsequent shared-runtime updates.
+    private static bool UpdateWebView2(Action<string> report)
+        => Install("WebView2", "MicrosoftEdgeWebview2Setup.exe", WebView2Url,
             "/silent /install", false, () => PanePrerequisites.WebView2Version,
             PaneRuntimePolicy.MinimumWebView2, PaneRuntimePolicy.WebView2AlreadyInstalled, report, WebView2StandaloneUrl);
-        return restart;
-    }
 
     private static bool Install(string component, string fileName, string url, string arguments, bool elevate,
         Func<string?> installedVersion, Version minimum, int alreadyInstalledCode, Action<string> report,

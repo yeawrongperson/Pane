@@ -10,6 +10,7 @@ entry in Windows Apps.
 
 On a new PC, run Pane Runtime Setup.exe with an internet connection to prepare the
 Microsoft Visual C++ x64 and WebView2 runtimes. Then open Pane.exe normally.
+Pane also offers to install or update WebView2 when you apply a live wallpaper.
 .NET and the Windows App SDK are included; no development SDK is needed.
 
 Pane's saved data lives in %LOCALAPPDATA%\Pane. It is shared with an installed

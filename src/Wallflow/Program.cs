@@ -12,6 +12,28 @@ public static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        if (args is ["--check-wallpaper-engine"])
+        {
+            try
+            {
+                var assembly = typeof(Program).Assembly;
+                var names = assembly.GetManifestResourceNames();
+                foreach (var suffix in new[] { "scene.webp", "thumbnail.jpg", "targetsize-32.png" })
+                {
+                    using var input = assembly.GetManifestResourceStream(names.First(n => n.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)))!;
+                    using var output = new MemoryStream();
+                    WallpaperRaster.Render(input, output, 64, 36, WallpaperFit.Fill, null);
+                    if (output.Length < 32) throw new InvalidDataException();
+                }
+                WallpaperEngineCheck.Run();
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine(ex.Message);
+                Environment.ExitCode = 1;
+            }
+            return;
+        }
         // WebView2 needs the actual process entry point to start WinUI on an STA.
         if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
             throw new InvalidOperationException("Pane must start on a single-threaded apartment.");
@@ -73,3 +95,4 @@ public static class Program
         }
     }
 }
+

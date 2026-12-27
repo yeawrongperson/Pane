@@ -36,6 +36,14 @@ public sealed partial class MainWindow : Window
     private System.Drawing.Icon? _windowIcon;
     private readonly Dictionary<string, SlideshowSession> _sessions = [];
     private readonly LatestScanCoordinator<string> _folderScans = new();
+    // One wallpaper change per display. A newer change or a Setup switch cancels the older one.
+    private readonly LatestScanCoordinator<string> _applies = new();
+    // Above zero while the old Setup is being stopped. Nothing new may start for it then.
+    private int _setupChanges;
+    private WallpaperPreviewScope? _monitorPreviews;
+    private WallpaperPreviewScope? _setupPreviews;
+    private WallpaperPreviewScope? _editorPreview;
+    private string? _previewPath;
     private readonly LatestSetupSwitchCoordinator _setupSwitches = new();
     private readonly SetupUndoTracker _undoTracker = new();
     private List<MonitorInfo> _displayList = []; private List<MonitorWallpaperProfile> _profiles = []; private MonitorInfo? _selected;
@@ -134,6 +142,7 @@ public sealed partial class MainWindow : Window
                 _topEdgePainter = null;
                 await _setupSwitches.DisposeAsync();
                 _folderScans.Dispose();
+                _applies.Dispose();
                 _trayIcon?.Dispose();
                 _windowIcon?.Dispose();
                 _windowIcon = null;
@@ -278,8 +287,8 @@ public sealed partial class MainWindow : Window
         _setupShutdown = new PaneUpdateShutdown(() => DispatcherQueue.TryEnqueue(async () => await ExitForSetupAsync()));
         if (_startupOptions.StartsPersistedSlideshows)
         {
-            await Task.WhenAll(_displayList.Select(InitializePersistedSlideshowAsync));
-            await RestoreLiveWallpapersAsync();
+            // A slow slideshow folder must not hold back the live wallpapers on other displays.
+            await Task.WhenAll(_displayList.Select(InitializePersistedSlideshowAsync).Append(RestoreLiveWallpapersAsync()));
         }
         if (loadResult.Failure is not null)
             ShowSetupStatus("Setup data needs attention · existing file preserved", showUndo: false);
@@ -289,18 +298,9 @@ public sealed partial class MainWindow : Window
         var setupId = Setups.ActiveSetup.Id;
         var profile = Profile(display);
         if (profile.Mode != WallpaperMode.Slideshow || !profile.Enabled) return;
-        var folder = profile.SlideshowFolderPath ?? "";
-        using var operation = _folderScans.Begin(display.Id);
-        try
-        {
-            var result = await ImageCatalog.ScanAsync(folder, operation.Token);
-            if (!operation.IsCurrent || Setups.ActiveSetup.Id != setupId || profile.Mode != WallpaperMode.Slideshow || profile.SlideshowFolderPath != folder) return;
-            if (result.IsAvailable && result.Files.Count > 0)
-                await StartSlideshowAsync(display, profile, result.Files, setupId);
-            else if (_selected?.Id == display.Id)
-                ShowScanResult(result);
-        }
-        catch (OperationCanceledException) when (operation.Token.IsCancellationRequested) { }
+        using var operation = _applies.Begin(display.Id);
+        try { await StartSlideshowAsync(display, profile, null, setupId, operation.Token, keepTrying: true); }
+        catch (OperationCanceledException) { }
     }
     private void MigrateLegacyProfiles()
     {
@@ -559,6 +559,8 @@ public sealed partial class MainWindow : Window
 
     private void RenderSetupCards()
     {
+        using var previous = _setupPreviews;
+        _setupPreviews = new(PreviewScale);
         SetupCardsPanel.Children.Clear();
         if (_setupManager is null) return;
         foreach (var setup in Setups.State.Setups) SetupCardsPanel.Children.Add(CreateSetupCard(setup));
@@ -712,7 +714,7 @@ public sealed partial class MainWindow : Window
                 item.Live?.Width ?? item.Profile.DisplayWidth, item.Live?.Height ?? item.Profile.DisplayHeight,
                 WallpaperPath(item.Profile), item.Profile.Mode == WallpaperMode.Live ? WallpaperFit.Fill : item.Profile.FitMode,
                 item.Profile.Mode == WallpaperMode.Live ? null : item.Profile.BackgroundColor,
-                false, placement.IsConnected, MonitorShellRenderMode.Compact, IsLiveWallpaper: item.Profile.Mode == WallpaperMode.Live));
+                false, placement.IsConnected, MonitorShellRenderMode.Compact, IsLiveWallpaper: item.Profile.Mode == WallpaperMode.Live), _setupPreviews!);
             Canvas.SetLeft(shell, placement.X);
             Canvas.SetTop(shell, placement.Y);
             canvas.Children.Add(shell);
@@ -744,15 +746,6 @@ public sealed partial class MainWindow : Window
         return null;
     }
 
-    private static Stretch PreviewStretch(WallpaperFit fitMode) => fitMode switch
-    {
-        WallpaperFit.Fill => Stretch.UniformToFill,
-        WallpaperFit.Fit => Stretch.Uniform,
-        WallpaperFit.Stretch => Stretch.Fill,
-        WallpaperFit.Center => Stretch.None,
-        _ => Stretch.UniformToFill
-    };
-
     private static Brush CreateTopologyGradient() => new LinearGradientBrush
     {
         StartPoint = new(.1, 0),
@@ -771,21 +764,36 @@ public sealed partial class MainWindow : Window
         await SwitchSetupAsync(setupId, offerUndo: true);
     }
 
+    private SetupChange BeginSetupChange() => new(this);
+
+    private sealed class SetupChange : IDisposable
+    {
+        private MainWindow? _window;
+        public SetupChange(MainWindow window) { _window = window; window._setupChanges++; }
+        public void Dispose() { if (_window is { } window) { _window = null; window._setupChanges--; } }
+    }
+
     private async Task SwitchSetupAsync(string setupId, bool offerUndo, bool force = false, string? completionMessage = null)
     {
         if (_setupManager is null || (!force && setupId == Setups.ActiveSetup.Id)) return;
-        CommitEditorToProfile();
-        await SaveSetupStateAsync();
-        var previousSetupId = Setups.ActiveSetup.Id;
         var destinationName = Setups.Find(setupId).Name;
+        // Stop an unfinished Apply now, before anything here waits, and hold back new ones
+        // until the new Setup is active.
+        using var change = BeginSetupChange();
+        _applies.CancelAll();
+        CommitEditorToProfile();
         try
         {
+            await SaveSetupStateAsync();
+            var previousSetupId = Setups.ActiveSetup.Id;
             var completed = await _setupSwitches.RunLatestAsync(async token =>
             {
                 _folderScans.CancelAll();
+                _applies.CancelAll();
                 await StopAllSessionsAsync();
                 token.ThrowIfCancellationRequested();
                 var destination = Setups.Activate(setupId);
+                change.Dispose();
                 var resolution = Setups.ReconcileActiveMonitors(_displayList);
                 _profiles = destination.MonitorProfiles;
                 _selected = null;
@@ -820,56 +828,58 @@ public sealed partial class MainWindow : Window
 
     private async Task<int> ApplyActiveSetupAsync(string setupId, SetupMonitorResolution resolution, CancellationToken token)
     {
-        var unavailable = 0;
-        foreach (var match in resolution.Matches)
-        {
-            token.ThrowIfCancellationRequested();
-            var profile = match.Profile;
-            if (!profile.Enabled) continue;
-            if (profile.Mode == WallpaperMode.Live)
-            {
-                if (profile.LiveWallpaperStopped) continue;
-                try { await StartLiveWallpaperAsync(match.Monitor, profile, token); }
-                catch (Exception exception) when (IsLiveWallpaperFailure(exception)) { unavailable++; }
-                continue;
-            }
-            if (profile.Mode == WallpaperMode.Static)
-            {
-                if (!File.Exists(profile.StaticImagePath) || !ImageCatalog.IsSupported(profile.StaticImagePath!))
-                {
-                    unavailable++;
-                    continue;
-                }
-                try
-                {
-                    await Wallpaper.SetWallpaperAsync(match.Monitor.Id, profile.StaticImagePath!, profile.FitMode, token, profile.BackgroundColor);
-                    profile.LastWallpaperPath = profile.StaticImagePath;
-                }
-                catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
-                catch (Exception ex) when (IsRecoverableSourceFailure(ex)) { unavailable++; }
-                continue;
-            }
+        var matches = resolution.Matches.Where(match => match.Profile.Enabled).ToArray();
+        // Displays are independent. One slow folder or failed display must not hold back the others.
+        var live = ApplyLiveWallpapersAsync(matches.Where(match => match.Profile.Mode == WallpaperMode.Live), token);
+        var others = matches.Where(match => match.Profile.Mode != WallpaperMode.Live)
+            .Select(async match => await ApplySavedWallpaperAsync(match.Monitor, match.Profile, setupId, token) ? 0 : 1);
+        return (await Task.WhenAll(others.Append(live))).Sum();
+    }
 
-            var folder = profile.SlideshowFolderPath ?? string.Empty;
-            using var scan = _folderScans.Begin(match.Monitor.Id);
-            using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, scan.Token);
-            ImageCatalogScanResult result;
-            try { result = await ImageCatalog.ScanAsync(folder, linked.Token); }
-            catch (OperationCanceledException) when (linked.IsCancellationRequested) { throw; }
-            if (!scan.IsCurrent || Setups.ActiveSetup.Id != setupId || profile.SlideshowFolderPath != folder)
-                throw new OperationCanceledException(token);
-            if (!result.IsAvailable || result.Files.Count == 0)
+    private async Task<int> ApplyLiveWallpapersAsync(IEnumerable<SetupMonitorMatch> matches, CancellationToken token)
+    {
+        var unavailable = 0;
+        // Claim every display now, so an Apply that someone makes while the first one starts is kept.
+        var pending = matches.Where(match => !match.Profile.LiveWallpaperStopped)
+            .Select(match => (match.Monitor, match.Profile, Apply: _applies.Begin(match.Monitor.Id))).ToArray();
+        try
+        {
+            foreach (var (monitor, profile, apply) in pending)
             {
-                unavailable++;
-                continue;
+                token.ThrowIfCancellationRequested();
+                if (!apply.IsCurrent) continue;
+                using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, apply.Token);
+                try { await StartLiveWallpaperAsync(monitor, profile, linked.Token); }
+                catch (OperationCanceledException) when (!token.IsCancellationRequested) { }
+                catch (Exception exception) when (IsLiveWallpaperFailure(exception)) { unavailable++; }
             }
-            await StartSlideshowAsync(match.Monitor, profile, result.Files, setupId);
         }
+        finally { foreach (var item in pending) item.Apply.Dispose(); }
         return unavailable;
     }
 
+    /// <summary>Returns false when the saved source is unavailable. A newer Apply on the display wins silently.</summary>
+    private async Task<bool> ApplySavedWallpaperAsync(MonitorInfo monitor, MonitorWallpaperProfile profile, string setupId, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        using var apply = _applies.Begin(monitor.Id);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, apply.Token);
+        try
+        {
+            if (profile.Mode == WallpaperMode.Slideshow)
+                return await StartSlideshowAsync(monitor, profile, null, setupId, linked.Token, keepTrying: true);
+            var imagePath = profile.StaticImagePath;
+            if (!File.Exists(imagePath) || !ImageCatalog.IsSupported(imagePath)) return false;
+            await Wallpaper.SetWallpaperAsync(monitor.Id, imagePath, profile.FitMode, linked.Token, profile.BackgroundColor);
+            if (apply.IsCurrent) profile.LastWallpaperPath = imagePath;
+            return true;
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested) { return true; }
+        catch (Exception ex) when (IsRecoverableSourceFailure(ex)) { return false; }
+    }
+
     private static bool IsRecoverableSourceFailure(Exception exception)
-        => exception is WallpaperItemException or IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException;
+        => exception is WallpaperItemException or WallpaperDisplayException or IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException;
 
     private async void NewSetup_Click(object sender, RoutedEventArgs e)
     {
@@ -901,14 +911,18 @@ public sealed partial class MainWindow : Window
         var name = nameBox.Text.Trim();
 
         CommitEditorToProfile();
+        using var change = BeginSetupChange();
+        _applies.CancelAll();
         await _setupSwitches.RunLatestAsync(async token =>
         {
             _folderScans.CancelAll();
+            _applies.CancelAll();
             await StopAllSessionsAsync();
             token.ThrowIfCancellationRequested();
             var setup = useCurrent.IsChecked == true
                 ? Setups.CreateFromCurrent(name)
                 : Setups.CreateFresh(name, _displayList);
+            change.Dispose();
             Setups.ReconcileActiveMonitors(_displayList);
             _profiles = setup.MonitorProfiles;
             _selected = null;
@@ -1375,6 +1389,9 @@ public sealed partial class MainWindow : Window
     {
         ValidateLiveCustomizationContext();
         MonitorCanvas.Children.Clear();
+        // Release the old previews after the new ones are requested, so unchanged images are reused.
+        using var previous = _monitorPreviews;
+        _monitorPreviews = new(PreviewScale);
         if (_displayList.Count == 0 || MonitorCanvas.ActualWidth <= 0 || MonitorCanvas.ActualHeight <= 0) return;
         var labelHeight = _showMonitorNames ? 24d : 0;
         const double shellChromeHeight = 18;
@@ -1409,7 +1426,7 @@ public sealed partial class MainWindow : Window
         container.Children.Add(MonitorShellRenderer.Create(new(descriptor, width, height, display.Width, display.Height, WallpaperPath(profile),
             profile.Mode == WallpaperMode.Live ? WallpaperFit.Fill : profile.FitMode,
             profile.Mode == WallpaperMode.Live ? null : profile.BackgroundColor, selected, true, MonitorShellRenderMode.Full, name,
-            IsLiveWallpaper: profile.Mode == WallpaperMode.Live)));
+            IsLiveWallpaper: profile.Mode == WallpaperMode.Live), _monitorPreviews!));
         if (labelHeight > 0)
         {
             var label = new TextBlock { Text = name, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, FontSize = 12,
@@ -1466,6 +1483,7 @@ public sealed partial class MainWindow : Window
         _updatingEditor = false;
         SetPreview(profile.Mode == WallpaperMode.Live ? LivePreview(profile.LiveWallpaperId) : profile.LastWallpaperPath ?? profile.StaticImagePath);
         ValidationText.Text = "";
+        ShowSlideshowProblem(monitor.Id);
         if (rebuildPreviews) RenderMonitors();
         else
         {
@@ -1583,7 +1601,8 @@ public sealed partial class MainWindow : Window
             AutomationProperties.SetName(MonitorNameButton, $"Rename {SelectedName.Text}");
         }
     }
-    private void WallpaperPreviewStage_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateWallpaperPreviewViewport();
+    private double PreviewScale => RootGrid.XamlRoot?.RasterizationScale ?? 1;
+    private void WallpaperPreviewStage_SizeChanged(object sender, SizeChangedEventArgs e) => SetPreview(_previewPath);
     private void UpdateWallpaperPreviewViewport()
     {
         var viewport = WallpaperPreviewLayout.Calculate(
@@ -1593,23 +1612,30 @@ public sealed partial class MainWindow : Window
             _selected?.Height ?? 0);
         WallpaperPreviewViewport.Width = viewport.Width;
         WallpaperPreviewViewport.Height = viewport.Height;
-        // Apply fit modes in monitor pixels before scaling the whole surface down.
-        // In particular, Center must not crop a native-size image to preview pixels.
-        var live = EditorWallpaperMode == WallpaperMode.Live;
-        var width = Math.Max(1, live ? viewport.Width : _selected?.Width ?? 1);
-        var height = Math.Max(1, live ? viewport.Height : _selected?.Height ?? 1);
+        var width = Math.Max(1, viewport.Width);
+        var height = Math.Max(1, viewport.Height);
         WallpaperPreviewSurface.Width = width;
         WallpaperPreviewSurface.Height = height;
         WallpaperPreviewSurface.Clip = new RectangleGeometry { Rect = new Windows.Foundation.Rect(0, 0, width, height) };
     }
     private void SetPreview(string? path)
     {
+        _previewPath = path;
         var exists = File.Exists(path);
         UpdateWallpaperPreviewViewport();
         EmptyPreview.Visibility = exists ? Visibility.Collapsed : Visibility.Visible;
-        WallpaperPreview.Stretch = _selected is null ? Stretch.Uniform : EditorWallpaperMode == WallpaperMode.Live
-            ? Stretch.UniformToFill : PreviewStretch(Profile(_selected).FitMode);
-        WallpaperPreview.Source = exists ? new BitmapImage(new Uri(path!)) : null;
+        var live = EditorWallpaperMode == WallpaperMode.Live;
+        // Pane composes the fit mode into still previews. Live wallpapers supply their own thumbnail.
+        WallpaperPreview.Stretch = live ? Stretch.UniformToFill : Stretch.Fill;
+        using var previous = _editorPreview;
+        _editorPreview = new(PreviewScale);
+        var monitor = _selected;
+        WallpaperPreview.Source = !exists ? null : live ? new BitmapImage(new Uri(path!)) : _editorPreview.Create(path!,
+            WallpaperPreviewSurface.Width, WallpaperPreviewSurface.Height, monitor?.Width ?? 0, monitor?.Height ?? 0,
+            monitor is null ? WallpaperFit.Fit : Profile(monitor).FitMode, message =>
+            {
+                if (EditorWallpaperMode == WallpaperMode.Static && string.IsNullOrEmpty(ValidationText.Text)) SetWallpaperFeedback(message, success: false);
+            });
         UpdateWallpaperPreviewBackground();
     }
     private async void Refresh_Click(object sender, RoutedEventArgs e)
@@ -1628,7 +1654,7 @@ public sealed partial class MainWindow : Window
     {
         if (_updatingEditor || _selected is null || FitBox.SelectedIndex < 0) return;
         Profile(_selected).FitMode = (WallpaperFit)FitBox.SelectedIndex;
-        WallpaperPreview.Stretch = PreviewStretch(Profile(_selected).FitMode);
+        SetPreview(_previewPath);
         RenderMonitors();
     }
     private void EditorSelection_Changed(object sender, SelectionChangedEventArgs e)
@@ -1690,6 +1716,11 @@ public sealed partial class MainWindow : Window
             finally { if (!_exitRequested) ApplyButton.IsEnabled = true; }
             if (_exitRequested || _selected?.Id != customizationMonitor || Setups.ActiveSetup.Id != customizationSetup) return;
         }
+        if (_setupChanges > 0)
+        {
+            SetWallpaperFeedback("Pane is switching Setups. Select Apply again in a moment.", success: false);
+            return;
+        }
         CommitEditorToProfile();
         var monitor = _selected;
         var setupId = Setups.ActiveSetup.Id;
@@ -1699,21 +1730,41 @@ public sealed partial class MainWindow : Window
         WallpaperModeBar.IsEnabled = false;
         LiveWallpaperBox.IsEnabled = false;
         LiveCustomizeButton.IsEnabled = false;
+        using var apply = _applies.Begin(monitor.Id);
+        bool Current() => apply.IsCurrent && Setups.ActiveSetup.Id == setupId;
         try
         {
             if (mode == WallpaperMode.Live)
             {
+                if (!await PrepareLiveRuntimeAsync(monitor, apply.Token) || !Current()) return;
                 _folderScans.Cancel(monitor.Id);
-                SetWallpaperFeedback("Starting live wallpaper…", success: true);
-                await StartLiveWallpaperAsync(monitor, profile);
+                if (_selected?.Id == monitor.Id) SetWallpaperFeedback("Starting live wallpaper…", success: true);
+                await StartLiveWallpaperAsync(monitor, profile, apply.Token);
+                if (!Current()) return;
                 await StopSlideshowAsync(monitor.Id);
             }
             else if (mode == WallpaperMode.Static)
             {
                 _folderScans.Cancel(monitor.Id);
                 if (!File.Exists(profile.StaticImagePath) || !ImageCatalog.IsSupported(profile.StaticImagePath!)) { ValidationText.Text = "Choose a supported wallpaper image first."; return; }
-                await StopSlideshowAsync(monitor.Id);
-                await Wallpaper.SetWallpaperAsync(monitor.Id, profile.StaticImagePath!, profile.FitMode, backgroundColor: profile.BackgroundColor); profile.LastWallpaperPath = profile.StaticImagePath;
+                var imagePath = profile.StaticImagePath!;
+                SlideshowSession? replaced = null;
+                try
+                {
+                    // The current slideshow keeps running until the new image is ready to show.
+                    await Wallpaper.SetWallpaperAsync(monitor.Id, imagePath, profile.FitMode, apply.Token, profile.BackgroundColor, async () =>
+                    {
+                        replaced = _sessions.GetValueOrDefault(monitor.Id);
+                        await StopSlideshowAsync(monitor.Id);
+                    });
+                }
+                catch when (replaced is not null && Current())
+                {
+                    ResumeSlideshow(monitor.Id, replaced);
+                    throw;
+                }
+                if (!Current()) return;
+                profile.LastWallpaperPath = imagePath;
                 _liveWallpapers?.Stop(monitor.Id);
             }
             else
@@ -1722,13 +1773,20 @@ public sealed partial class MainWindow : Window
                 using var operation = _folderScans.Begin(monitor.Id);
                 ValidationText.Text = "Scanning folder…";
                 var result = await ImageCatalog.ScanAsync(folder, operation.Token);
-                if (!operation.IsCurrent || Setups.ActiveSetup.Id != setupId || profile.Mode != WallpaperMode.Slideshow || profile.SlideshowFolderPath != folder) return;
+                if (!operation.IsCurrent || !Current() || profile.Mode != WallpaperMode.Slideshow || profile.SlideshowFolderPath != folder) return;
                 if (!result.IsAvailable || result.Files.Count == 0) { ShowScanResult(result); return; }
-                await StartSlideshowAsync(monitor, profile, result.Files, setupId);
+                if (!await StartSlideshowAsync(monitor, profile, result.Files, setupId, apply.Token, keepTrying: false))
+                {
+                    if (Current() && _selected?.Id == monitor.Id)
+                        SetWallpaperFeedback("Slideshow could not apply any images. Check the files and display.", success: false);
+                    return;
+                }
+                if (!Current()) return;
                 _liveWallpapers?.Stop(monitor.Id);
             }
-            if (Setups.ActiveSetup.Id != setupId) return;
+            if (!Current()) return;
             await SaveSetupStateAsync();
+            if (!Current()) return;
             if (_selected?.Id == monitor.Id)
             {
                 UpdateWallpaperModePanels();
@@ -1741,6 +1799,12 @@ public sealed partial class MainWindow : Window
             }
             UpdateSetupPresentation();
             RenderMonitors();
+            if (_liveRuntimeUpdated)
+            {
+                // The update may also let saved live wallpapers on other displays start.
+                _liveRuntimeUpdated = false;
+                await RestoreLiveWallpapersAsync();
+            }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { if (_selected?.Id == monitor.Id) SetWallpaperFeedback(ex.Message, success: false); }
@@ -1759,17 +1823,68 @@ public sealed partial class MainWindow : Window
             ? "This folder doesn't contain any supported images."
             : result.WasTruncated ? $"{result.Files.Count:N0} supported images (folder limit reached)" : $"{result.Files.Count:N0} supported images");
     }
-    private async Task StartSlideshowAsync(MonitorInfo monitor, MonitorWallpaperProfile profile, IReadOnlyList<string> files, string setupId)
+    /// <summary>
+    /// Starts a slideshow and reports whether its first image was applied. The display's current slideshow
+    /// keeps running until that image is ready. With <paramref name="keepTrying"/> the new slideshow stays
+    /// and waits when its folder, images or display are unavailable; otherwise the current one is kept.
+    /// </summary>
+    private async Task<bool> StartSlideshowAsync(MonitorInfo monitor, MonitorWallpaperProfile profile, IReadOnlyList<string>? files,
+        string setupId, CancellationToken token, bool keepTrying)
     {
-        await StopSlideshowAsync(monitor.Id);
-        var session = new SlideshowSession(monitor, profile, new WallpaperTransitionService(Wallpaper), files);
+        token.ThrowIfCancellationRequested();
+        SlideshowSession? session = null;
+        SlideshowSession? replaced = null;
+        bool Owns() => session is not null && _sessions.GetValueOrDefault(monitor.Id) == session;
+        async Task TakeOverAsync()
+        {
+            if (Owns()) return;
+            replaced = _sessions.GetValueOrDefault(monitor.Id);
+            await StopSlideshowAsync(monitor.Id);
+            token.ThrowIfCancellationRequested();
+            _sessions[monitor.Id] = session!;
+        }
+        session = new SlideshowSession(monitor, profile, new WallpaperTransitionService(Wallpaper, TakeOverAsync), files);
         session.WallpaperChanged += (_, path) => DispatcherQueue.TryEnqueue(() =>
         {
-            if (_setupManager?.ActiveSetup.Id != setupId) return;
+            // A replaced slideshow can still have a notification waiting here.
+            if (!Owns() || _setupManager?.ActiveSetup.Id != setupId) return;
             if (_selected?.Id == monitor.Id && EditorWallpaperMode == WallpaperMode.Slideshow) SetPreview(path);
             RenderMonitors();
         });
-        _sessions[monitor.Id] = session; session.Start();
+        session.ProblemChanged += (_, _) => DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!Owns() || _setupManager?.ActiveSetup.Id != setupId || _selected?.Id != monitor.Id) return;
+            if (session.Problem is null && EditorWallpaperMode == WallpaperMode.Slideshow) SetWallpaperFeedback("Slideshow resumed", success: true);
+            else ShowSlideshowProblem(monitor.Id);
+        });
+        if (keepTrying) await TakeOverAsync();
+        bool applied;
+        using (token.Register(session.Stop))
+        {
+            session.Start();
+            applied = await session.FirstApplied;
+        }
+        if (token.IsCancellationRequested || Setups.ActiveSetup.Id != setupId)
+        {
+            if (Owns()) _sessions.Remove(monitor.Id);
+            await session.DisposeAsync();
+            throw new OperationCanceledException(token);
+        }
+        if (applied || keepTrying) return applied && Owns();
+        if (Owns()) _sessions.Remove(monitor.Id);
+        await session.DisposeAsync();
+        if (replaced is not null && !token.IsCancellationRequested) ResumeSlideshow(monitor.Id, replaced);
+        return false;
+    }
+    private void ResumeSlideshow(string monitorId, SlideshowSession session)
+    {
+        _sessions[monitorId] = session;
+        session.Start();
+    }
+    private void ShowSlideshowProblem(string monitorId)
+    {
+        if (EditorWallpaperMode == WallpaperMode.Slideshow && _sessions.GetValueOrDefault(monitorId)?.Problem is { } problem)
+            SetWallpaperFeedback(problem, success: false);
     }
     private async Task StopSlideshowAsync(string monitorId)
     {
@@ -1787,3 +1902,4 @@ public sealed partial class MainWindow : Window
         foreach (var session in sessions) await session.DisposeAsync();
     }
 }
+

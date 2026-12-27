@@ -11,6 +11,7 @@ namespace Wallflow;
 internal sealed class LiveWallpaperService
 {
     private readonly LiveWallpaperCatalog _catalog;
+    private readonly LiveWallpaperRuntime _runtime = new();
     private readonly string _browserData;
     private readonly Func<string, Rectangle?> _findDisplay;
     private readonly Func<DesktopWallpaperWindow.DesktopLayer> _findLayer;
@@ -161,6 +162,36 @@ internal sealed class LiveWallpaperService
         PaneDiagnostics.Record(layer.Raised ? "Windows raised desktop layer is ready." : "Windows desktop wallpaper layer is ready.");
     }
 
+    /// <summary>
+    /// Moves running wallpapers to a WebView2 that was just updated. An open browser keeps its old version, so every
+    /// renderer closes first. The timer then opens them again. Returns false when the old browser is still running.
+    /// </summary>
+    public async Task<bool> UseUpdatedRuntimeAsync(CancellationToken token, Version? minimum = null)
+    {
+        await _rendererGate.WaitAsync(token);
+        try
+        {
+            if (_environment is not { IsCompletedSuccessfully: true } created)
+            {
+                _environment = null;
+                return true;
+            }
+            var environment = created.Result;
+            if (!PaneRuntimePolicy.NeedsUpgrade(environment.BrowserVersionString.Split(' ')[0], minimum ?? PaneRuntimePolicy.MinimumWebView2)) return true;
+            PaneDiagnostics.Record($"Closing WebView2 {environment.BrowserVersionString} to use the updated version.");
+            var exited = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            environment.BrowserProcessExited += (_, _) => exited.TrySetResult();
+            var running = environment.GetProcessInfos().Count > 0;
+            foreach (var assignment in _playing.Values) assignment.CloseView();
+            _environment = null;
+            if (!running) return true;
+            try { await exited.Task.WaitAsync(TimeSpan.FromSeconds(10), token); }
+            catch (TimeoutException) { return false; }
+            return true;
+        }
+        finally { _rendererGate.Release(); }
+    }
+
     private async Task<CoreWebView2Environment> EnvironmentAsync()
     {
         // Reuse one browser process and cache for all displays.
@@ -185,7 +216,7 @@ internal sealed class LiveWallpaperService
         catch (WebView2RuntimeNotFoundException exception)
         {
             PaneDiagnostics.Failure("Finding WebView2", exception);
-            throw new InvalidOperationException("Live wallpapers need the Microsoft Edge WebView2 Runtime. Run Pane Runtime Setup.exe from the same folder as Pane.", exception);
+            throw new LiveWallpaperRuntimeException(_runtime.Explanation, exception);
         }
         catch (UnauthorizedAccessException exception)
         {
@@ -195,6 +226,7 @@ internal sealed class LiveWallpaperService
         catch (Exception exception) when (exception is COMException or DllNotFoundException or FileNotFoundException)
         {
             PaneDiagnostics.Failure("Starting the WebView2 environment", exception);
+            if (_runtime.NeedsUpdate) throw new LiveWallpaperRuntimeException(_runtime.Explanation, exception);
             throw new InvalidOperationException($"The live wallpaper browser couldn't start (0x{exception.HResult:X8}). {exception.Message}", exception);
         }
     }

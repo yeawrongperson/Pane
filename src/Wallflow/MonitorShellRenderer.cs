@@ -37,7 +37,7 @@ internal static class MonitorShellRenderer
     private static readonly object SelectionFrameTag = new();
     private static readonly object BackgroundSurfaceTag = new();
 
-    public static FrameworkElement Create(MonitorShellRequest request)
+    public static FrameworkElement Create(MonitorShellRequest request, WallpaperPreviewScope previews)
     {
         ArgumentNullException.ThrowIfNull(request);
         var width = Math.Max(4, request.Width);
@@ -53,23 +53,23 @@ internal static class MonitorShellRenderer
         {
             case DisplayShellStyle.UltrawideCurved:
                 if (full) AddStand(root, width, panelHeight, totalHeight, wide: true);
-                root.Children.Add(CreateCurvedPanel(request, width, panelHeight));
+                root.Children.Add(CreateCurvedPanel(request, previews, width, panelHeight));
                 break;
             case DisplayShellStyle.Laptop:
-                root.Children.Add(CreateFlatPanel(request, width, full ? height : height * .88, 6, 3));
+                root.Children.Add(CreateFlatPanel(request, previews, width, full ? height : height * .88, 6, 3));
                 AddLaptopBase(root, width, full ? height : height * .88, totalHeight);
                 break;
             case DisplayShellStyle.LargeDisplay:
                 if (full) AddFeet(root, width, height, totalHeight);
-                root.Children.Add(CreateFlatPanel(request, width, height, 5, 2));
+                root.Children.Add(CreateFlatPanel(request, previews, width, height, 5, 2));
                 break;
             case DisplayShellStyle.UltrawideFlat:
                 if (full) AddStand(root, width, panelHeight, totalHeight, wide: true);
-                root.Children.Add(CreateFlatPanel(request, width, panelHeight, 7, 3));
+                root.Children.Add(CreateFlatPanel(request, previews, width, panelHeight, 7, 3));
                 break;
             default:
                 if (full) AddStand(root, width, panelHeight, totalHeight, wide: false);
-                root.Children.Add(CreateFlatPanel(request, width, panelHeight, 7, 3));
+                root.Children.Add(CreateFlatPanel(request, previews, width, panelHeight, 7, 3));
                 break;
         }
         return root;
@@ -96,7 +96,6 @@ internal static class MonitorShellRenderer
         if (element is Panel panel)
             foreach (var child in panel.Children.OfType<FrameworkElement>()) SetBackground(child, value);
         else if (element is Border { Child: FrameworkElement borderChild }) SetBackground(borderChild, value);
-        else if (element is Viewbox { Child: FrameworkElement viewboxChild }) SetBackground(viewboxChild, value);
     }
 
     public static void SetSelected(FrameworkElement element, bool selected)
@@ -114,7 +113,7 @@ internal static class MonitorShellRenderer
             foreach (var child in panel.Children.OfType<FrameworkElement>()) SetSelected(child, selected);
     }
 
-    private static FrameworkElement CreateFlatPanel(MonitorShellRequest request, double width, double height, double outerRadius, double bezel)
+    private static FrameworkElement CreateFlatPanel(MonitorShellRequest request, WallpaperPreviewScope previews, double width, double height, double outerRadius, double bezel)
     {
         bezel = Math.Min(bezel, Math.Min(width, height) * .12);
         var selected = request.IsSelected;
@@ -130,12 +129,12 @@ internal static class MonitorShellRenderer
         // The screen must fit inside both the bezel padding and the frame border.
         var screenWidth = Math.Max(1, width - bezel * 2 - frame.BorderThickness.Left - frame.BorderThickness.Right);
         var screenHeight = Math.Max(1, height - bezel * 2 - frame.BorderThickness.Top - frame.BorderThickness.Bottom);
-        frame.Child = CreateScreen(request, screenWidth, screenHeight,
+        frame.Child = CreateScreen(request, previews, screenWidth, screenHeight,
             new RectangleGeometry { Rect = new Rect(0, 0, screenWidth, screenHeight) });
         return frame;
     }
 
-    private static FrameworkElement CreateCurvedPanel(MonitorShellRequest request, double width, double height)
+    private static FrameworkElement CreateCurvedPanel(MonitorShellRequest request, WallpaperPreviewScope previews, double width, double height)
     {
         var depth = Math.Min(width * .025, Math.Max(1.5, height * .07));
         var outerGeometry = CurvedGeometry(width, height, depth);
@@ -151,7 +150,7 @@ internal static class MonitorShellRenderer
         var screenWidth = Math.Max(1, width - inset * 2);
         var screenHeight = Math.Max(1, height - inset * 2);
         var screenGeometry = CurvedGeometry(screenWidth, screenHeight, Math.Max(1, depth * .72));
-        var screen = CreateCurvedScreen(request, screenWidth, screenHeight, screenGeometry);
+        var screen = CreateCurvedScreen(request, previews, screenWidth, screenHeight, screenGeometry);
         screen.Margin = new Thickness(inset);
         var grid = new Grid { Width = width, Height = height };
         grid.Children.Add(border);
@@ -159,7 +158,7 @@ internal static class MonitorShellRenderer
         return grid;
     }
 
-    private static Grid CreateScreen(MonitorShellRequest request, double width, double height, RectangleGeometry clip)
+    private static Grid CreateScreen(MonitorShellRequest request, WallpaperPreviewScope previews, double width, double height, RectangleGeometry clip)
     {
         var screen = new Grid
         {
@@ -174,26 +173,21 @@ internal static class MonitorShellRenderer
         {
             try
             {
-                var (pixelWidth, pixelHeight) = PreviewPixelSize(request, width, height);
-                // Center crops in monitor pixels, not in the thumbnail's tiny bounds.
                 var surface = new Grid
                 {
                     Tag = BackgroundSurfaceTag,
-                    Width = pixelWidth, Height = pixelHeight,
+                    Width = width, Height = height,
                     Background = CreateBackgroundBrush(request.BackgroundColor),
-                    Clip = new RectangleGeometry { Rect = new Rect(0, 0, pixelWidth, pixelHeight) }
+                    Clip = new RectangleGeometry { Rect = new Rect(0, 0, width, height) }
                 };
                 surface.Children.Add(new Image
                 {
-                    Source = new BitmapImage(new Uri(request.WallpaperPath)),
-                    Stretch = PreviewStretch(request.FitMode),
+                    Source = CreatePreview(request, previews, width, height),
+                    Stretch = request.IsLiveWallpaper ? Stretch.UniformToFill : Stretch.Fill,
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center
                 });
-                // Live previews are already thumbnails. Scaling them up to monitor pixels and
-                // back through a Viewbox causes excessive filtering and visible blur in WinUI.
-                if (request.IsLiveWallpaper) screen.Children.Add(surface);
-                else screen.Children.Add(new Viewbox { Width = width, Height = height, Stretch = Stretch.Fill, Child = surface });
+                screen.Children.Add(surface);
             }
             catch { }
         }
@@ -203,7 +197,7 @@ internal static class MonitorShellRenderer
         return screen;
     }
 
-    private static FrameworkElement CreateCurvedScreen(MonitorShellRequest request, double width, double height, PathGeometry geometry)
+    private static FrameworkElement CreateCurvedScreen(MonitorShellRequest request, WallpaperPreviewScope previews, double width, double height, PathGeometry geometry)
     {
         Brush fill = new LinearGradientBrush
         {
@@ -214,34 +208,26 @@ internal static class MonitorShellRenderer
         {
             try
             {
-                fill = new ImageBrush { ImageSource = new BitmapImage(new Uri(request.WallpaperPath)),
-                    Stretch = PreviewStretch(request.FitMode), AlignmentX = AlignmentX.Center, AlignmentY = AlignmentY.Center };
+                fill = new ImageBrush { ImageSource = CreatePreview(request, previews, width, height),
+                    Stretch = request.IsLiveWallpaper ? Stretch.UniformToFill : Stretch.Fill, AlignmentX = AlignmentX.Center, AlignmentY = AlignmentY.Center };
             }
             catch { }
         }
-        var (pixelWidth, pixelHeight) = PreviewPixelSize(request, width, height);
-        // Keep the existing curved outline while applying image fit at monitor resolution.
-        geometry.Transform = new ScaleTransform { ScaleX = pixelWidth / width, ScaleY = pixelHeight / height };
-        var surface = new Grid { Width = pixelWidth, Height = pixelHeight };
+        var surface = new Grid { Width = width, Height = height };
         if (fill is ImageBrush)
             surface.Children.Add(new Microsoft.UI.Xaml.Shapes.Path
             {
-                Tag = BackgroundSurfaceTag, Width = pixelWidth, Height = pixelHeight, Data = geometry,
+                Tag = BackgroundSurfaceTag, Width = width, Height = height, Data = geometry,
                 Fill = CreateBackgroundBrush(request.BackgroundColor)
             });
-        surface.Children.Add(new Microsoft.UI.Xaml.Shapes.Path { Width = pixelWidth, Height = pixelHeight, Data = geometry, Fill = fill });
-        if (request.IsLiveWallpaper) return surface;
-        return new Viewbox
-        {
-            Width = width, Height = height, Stretch = Stretch.Fill,
-            Child = surface
-        };
+        surface.Children.Add(new Microsoft.UI.Xaml.Shapes.Path { Width = width, Height = height, Data = geometry, Fill = fill });
+        return surface;
     }
 
-    private static (double Width, double Height) PreviewPixelSize(MonitorShellRequest request, double width, double height)
-        => !request.IsLiveWallpaper && request.MonitorWidth > 0 && request.MonitorHeight > 0
-            ? (request.MonitorWidth, request.MonitorHeight)
-            : (width, height);
+    // Live wallpapers supply a thumbnail. Pane composes the fit mode into every other preview.
+    private static ImageSource CreatePreview(MonitorShellRequest request, WallpaperPreviewScope previews, double width, double height)
+        => request.IsLiveWallpaper ? new BitmapImage(new Uri(request.WallpaperPath!))
+            : previews.Create(request.WallpaperPath!, width, height, request.MonitorWidth, request.MonitorHeight, request.FitMode);
 
     private static PathGeometry CurvedGeometry(double width, double height, double depth)
     {
@@ -282,13 +268,4 @@ internal static class MonitorShellRenderer
         ((PathGeometry)deck.Data).Figures.Add(figure);
         root.Children.Add(deck);
     }
-
-    private static Stretch PreviewStretch(WallpaperFit fitMode) => fitMode switch
-    {
-        WallpaperFit.Fill => Stretch.UniformToFill,
-        WallpaperFit.Fit => Stretch.Uniform,
-        WallpaperFit.Stretch => Stretch.Fill,
-        WallpaperFit.Center => Stretch.None,
-        _ => Stretch.UniformToFill
-    };
 }

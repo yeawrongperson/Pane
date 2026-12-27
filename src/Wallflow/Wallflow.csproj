@@ -30,9 +30,10 @@
     <Compile Include="..\..\scripts\PaneUpdateWorker.cs" Link="PaneUpdateWorker.cs" />
     <Compile Include="..\..\scripts\PaneRemoval.cs" Link="PaneRemoval.cs" />
     <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.7.250606001" />
-    <PackageReference Include="System.Management" Version="8.0.0" />
-    <PackageReference Include="System.Drawing.Common" Version="8.0.0" />
+    <!-- The complete Microsoft.WindowsAppSDK package also ships about 50 MB of AI components that Pane does not use. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.2" />
+    <PackageReference Include="System.Management" Version="10.0.16" />
     <ProjectReference Include="../Wallflow.Core/Wallflow.Core.csproj" />
   </ItemGroup>
   <PropertyGroup Condition="'$(PaneUpdateTestBuild)' == 'true'">
@@ -47,6 +48,12 @@
                       Exclude="LiveWallpapers\neon-heights\**\*"
                       LogicalName="Pane.Live/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
+  <!-- Native debug symbols from packages are large and are not needed to run Pane. -->
+  <Target Name="ExcludeNativeSymbols" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
   <Target Name="KeepWebView2CoreReference" BeforeTargets="ResolveAssemblyReferences">
     <ItemGroup>
       <Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'Microsoft.Web.WebView2.Wpf' Or '%(Reference.Filename)' == 'Microsoft.Web.WebView2.WinForms'" />

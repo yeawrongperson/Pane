@@ -62,12 +62,12 @@ Publish the production app again without that target before delivery.
 
 This probe uses the real `LiveWallpaperService` and WebView2 controllers on an offscreen native window. It keeps test data beside the probe executable and does not apply a desktop wallpaper or capture audio. It checks direct switching through all bundled scenes in both directions, release before replacement, independent displays, cancellation, Stop during loading, and recovery of the previous scene after a failed replacement.
 
-From the repository root, in a Visual Studio Developer PowerShell:
+From the repository root, with the .NET 10 SDK installed:
 
 ```powershell
 $probeOutput = Join-Path (Get-Location) 'artifacts/live-switching-validation/publish'
 $probeTargets = Join-Path (Get-Location) 'tests/Wallflow.Live.Tests/probe.targets'
-msbuild src/Wallflow/Wallflow.csproj /t:Publish /restore:false /p:Configuration=Release /p:Platform=x64 /p:PublishProfile=win-x64 "/p:CustomAfterMicrosoftCommonTargets=$probeTargets" "/p:PublishDir=$probeOutput/"
+dotnet publish src/Wallflow/Wallflow.csproj -c Release -p:Platform=x64 -p:PublishProfile=win-x64 -p:PublishSingleFile=false "-p:CustomAfterMicrosoftCommonTargets=$probeTargets" "-p:PublishDir=$probeOutput/"
 if ($LASTEXITCODE -ne 0) { throw 'Probe build failed.' }
 $probeProcess = Start-Process (Join-Path $probeOutput 'Pane.exe') -WindowStyle Hidden -Wait -PassThru
 Get-Content (Join-Path $probeOutput 'probe-data/result.txt')

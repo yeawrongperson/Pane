@@ -29,7 +29,7 @@ public sealed class PaneRuntimePolicyTests
     public void Webview_registration_alone_does_not_establish_sdk_compatibility()
     {
         Assert.IsFalse(PaneRuntimePolicy.MeetsVersion("90.0.818.66", PaneRuntimePolicy.MinimumWebView2));
-        Assert.IsTrue(PaneRuntimePolicy.MeetsVersion("131.0.2903.40", PaneRuntimePolicy.MinimumWebView2));
+        Assert.IsTrue(PaneRuntimePolicy.MeetsVersion("144.0.3719.77", PaneRuntimePolicy.MinimumWebView2));
         Assert.IsTrue(PaneRuntimePolicy.MeetsVersion("150.0.1.2", PaneRuntimePolicy.MinimumWebView2));
     }
 
@@ -56,8 +56,8 @@ public sealed class PaneRuntimePolicyTests
 
     [DataTestMethod]
     [DataRow("159.0.4402.55", true)]
-    [DataRow("131.0.2903.40", true)]
-    [DataRow("131.0.2903.39", false)]
+    [DataRow("144.0.3719.77", true)]
+    [DataRow("144.0.3719.76", false)]
     [DataRow("90.0.818.66", false)]
     [DataRow(null, false)]
     [DataRow("not-a-version", false)]
