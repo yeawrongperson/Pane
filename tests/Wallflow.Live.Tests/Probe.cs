@@ -107,6 +107,17 @@ public static class LiveSwitchingProbe
             Check(ReferenceEquals(unaffected, View(second.Id)), "Stopping one display disturbed another display.");
             Report("PASS: Stop/Apply and independent displays.");
 
+            // No browser is this new, so the service has to replace the one that is running.
+            var environmentField = typeof(LiveWallpaperService).GetField("_environment", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            uint BrowserProcess() => ((Task<Microsoft.Web.WebView2.Core.CoreWebView2Environment>)environmentField.GetValue(service)!).Result
+                .GetProcessInfos().Single(item => item.Kind == Microsoft.Web.WebView2.Core.CoreWebView2ProcessKind.Browser).ProcessId is var id ? (uint)id : 0;
+            var oldBrowser = BrowserProcess();
+            Check(await service.UseUpdatedRuntimeAsync(default) && BrowserProcess() == oldBrowser, "A current browser was replaced.");
+            Check(await service.UseUpdatedRuntimeAsync(default, new Version(9999, 0)), "The old browser didn't close.");
+            for (var attempt = 0; attempt < 150 && (View(first.Id) is null || View(second.Id) is null); attempt++) await Task.Delay(100);
+            Check(View(first.Id) is not null && View(second.Id) is not null && BrowserProcess() != oldBrowser, "The wallpapers didn't move to a new browser.");
+            Report("PASS: after a WebView2 update, both displays move to a new browser process by themselves.");
+
             var cancelled = service.PlayAsync(first, catalog.Find("fluids")!, silent);
             var latest = service.PlayAsync(first, catalog.Find("northern-lights-outpost-4k")!, silent);
             try { await cancelled; throw new Exception("Superseded start wasn't cancelled."); }

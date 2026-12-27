@@ -13,6 +13,12 @@ public sealed partial class MainWindow
 {
     private LiveWallpaperCatalog? _liveCatalog;
     private LiveWallpaperService? _liveWallpapers;
+    private LiveWallpaperRuntime _liveRuntime = new();
+    private bool _liveRuntimeUpdated;
+    private bool _savedLiveNeedsUpdate;
+    private bool _savedLiveUpdateOffered;
+    private bool _offeringSavedLiveUpdate;
+    private bool _windowActive;
     private bool _loadingAudioOutputs;
     private Task<IReadOnlyList<AudioOutput>>? _readingAudioOutputs;
     private bool _checkedLiveWallpaperSupport;
@@ -30,6 +36,7 @@ public sealed partial class MainWindow
     private void InitializeLiveWallpapers()
     {
         _liveCatalog = new(SettingsFolder);
+        Activated += LiveRuntime_WindowActivated;
         _liveWallpapers = new(_liveCatalog, SettingsFolder, DispatcherQueue, _startupPreferenceStore.Load().LiveAudioOutputId);
         try { _liveCatalog.ReloadImports(); }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
@@ -151,6 +158,93 @@ public sealed partial class MainWindow
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return null; }
     }
 
+    /// <summary>
+    /// Offers to install or update WebView2 before a live wallpaper is applied. Returns false when the wallpaper
+    /// can't start. Someone who keeps an older version can still try it.
+    /// </summary>
+    private async Task<bool> PrepareLiveRuntimeAsync(MonitorInfo monitor, CancellationToken token)
+    {
+        if (!_liveRuntime.NeedsUpdate) return true;
+        void Explain(string message) { if (_selected?.Id == monitor.Id) SetWallpaperFeedback(message, success: false); }
+        var missing = _liveRuntime.IsMissing;
+        var accepted = await AskToUpdateLiveRuntimeAsync(missing);
+        token.ThrowIfCancellationRequested();
+        if (!accepted)
+        {
+            if (missing) Explain(_liveRuntime.Explanation);
+            return !missing;
+        }
+        if (_selected?.Id == monitor.Id) SetWallpaperFeedback(missing ? "Installing WebView2…" : "Updating WebView2…", success: true);
+        var problem = await UpdateLiveRuntimeAsync(token);
+        token.ThrowIfCancellationRequested();
+        if (problem is not null) Explain(problem);
+        else _liveRuntimeUpdated = true;
+        return problem is null;
+    }
+
+    private async Task<string?> UpdateLiveRuntimeAsync(CancellationToken token)
+    {
+        if (await _liveRuntime.UpdateAsync(token) is { } problem) return problem;
+        return _liveWallpapers is null || await _liveWallpapers.UseUpdatedRuntimeAsync(token) ? null
+            : "WebView2 was updated. Exit Pane from the notification area and open it again to use it.";
+    }
+
+    private async Task<bool> AskToUpdateLiveRuntimeAsync(bool missing)
+    {
+        var dialog = CreateDialog(missing ? "Install WebView2?" : "Update WebView2?", new TextBlock
+        {
+            Text = $"Live wallpapers need {(missing ? "" : "a newer version of ")}Microsoft Edge WebView2. Pane can download it from Microsoft and install it now.\n\n" +
+                "This needs an internet connection, and Windows may ask for permission. Photos and slideshows work without it.",
+            TextWrapping = TextWrapping.Wrap
+        }, missing ? "Install now" : "Update now");
+        dialog.CloseButtonText = "Not now";
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
+    }
+
+    /// <summary>
+    /// Offers the update once when a saved live wallpaper couldn't start without it, for example after a portable
+    /// update of Pane. Waits until someone opens the window, and brings the saved wallpapers back afterwards.
+    /// </summary>
+    private async Task OfferSavedLiveUpdateAsync()
+    {
+        if (!_savedLiveNeedsUpdate || _savedLiveUpdateOffered || _offeringSavedLiveUpdate || !_windowActive ||
+            _exitRequested || _setupChanges > 0 || RootGrid.XamlRoot is null || !SavedLiveWallpaperIsWaiting()) return;
+        _offeringSavedLiveUpdate = true;
+        try
+        {
+            if (_liveRuntime.NeedsUpdate)
+            {
+                var accepted = await AskToUpdateLiveRuntimeAsync(_liveRuntime.IsMissing);
+                _savedLiveUpdateOffered = true;
+                if (!accepted) return;
+                ShowSetupStatus("Preparing WebView2 for your live wallpaper…", showUndo: false);
+                if (await UpdateLiveRuntimeAsync(_updateLifetime.Token) is { } problem)
+                {
+                    ShowSetupStatus(problem, showUndo: false);
+                    return;
+                }
+            }
+            _savedLiveNeedsUpdate = false;
+            await RestoreLiveWallpapersAsync();
+        }
+        catch (OperationCanceledException) { }
+        // Another prompt can already be open. The offer returns the next time that the window is activated.
+        catch (Exception exception) when (IsLiveWallpaperFailure(exception)) { PaneDiagnostics.Failure("Offering the WebView2 update", exception); }
+        finally { _offeringSavedLiveUpdate = false; }
+    }
+
+    // The Setup can change between the failed start and the offer.
+    private bool SavedLiveWallpaperIsWaiting()
+        => _liveWallpapers is not null && _profiles.Any(profile =>
+            profile is { Mode: WallpaperMode.Live, Enabled: true, LiveWallpaperStopped: false } && !_liveWallpapers.IsPlaying(profile.MonitorId) &&
+            _displayList.Any(monitor => string.Equals(monitor.Id, profile.MonitorId, StringComparison.OrdinalIgnoreCase)));
+
+    private async void LiveRuntime_WindowActivated(object sender, WindowActivatedEventArgs args)
+    {
+        _windowActive = args.WindowActivationState != WindowActivationState.Deactivated;
+        await OfferSavedLiveUpdateAsync();
+    }
+
     private async Task StartLiveWallpaperAsync(MonitorInfo monitor, MonitorWallpaperProfile profile, CancellationToken token = default)
     {
         var preset = _liveCatalog?.Find(profile.LiveWallpaperId) ?? throw new InvalidOperationException("Choose a live wallpaper.");
@@ -179,7 +273,7 @@ public sealed partial class MainWindow
         var recoveries = new List<(MonitorInfo Monitor, MonitorWallpaperProfile Profile, string? PresetId)>();
         foreach (var monitor in (displays ?? _displayList).ToArray())
         {
-            if (_exitRequested || Setups.ActiveSetup.Id != setupId) return;
+            if (_exitRequested || _setupChanges > 0 || Setups.ActiveSetup.Id != setupId) return;
             var profile = Profile(monitor);
             if (profile.Mode != WallpaperMode.Live || profile.LiveWallpaperStopped || !profile.Enabled || _liveWallpapers.IsPlaying(monitor.Id)) continue;
             try { await StartLiveWallpaperAsync(monitor, profile); }
@@ -189,12 +283,18 @@ public sealed partial class MainWindow
                 PaneDiagnostics.Failure($"Restoring saved {profile.LiveWallpaperId} on {monitor.FriendlyName}", exception);
                 if (LiveWallpaperStartPolicy.IsTransientFailure(exception))
                     recoveries.Add((monitor, profile, profile.LiveWallpaperId));
+                // An old WebView2 can also create its environment and then fail in a later step.
+                _savedLiveNeedsUpdate |= exception is LiveWallpaperRuntimeException || _liveRuntime.NeedsUpdate;
+                if (exception is LiveWallpaperRuntimeException)
+                {
+                    ShowSetupStatus("A saved live wallpaper needs Microsoft Edge WebView2. Select its display and choose Apply.", showUndo: false);
+                }
                 if (_selected?.Id == monitor.Id) SetWallpaperFeedback(exception.Message, success: false);
             }
         }
         await Task.WhenAll(recoveries.Select(async saved =>
         {
-            bool Current() => !_exitRequested && Setups.ActiveSetup.Id == setupId &&
+            bool Current() => !_exitRequested && _setupChanges == 0 && Setups.ActiveSetup.Id == setupId &&
                 _profiles.Contains(saved.Profile) && _displayList.Any(display => display.Id == saved.Monitor.Id) &&
                 saved.Profile.Mode == WallpaperMode.Live && saved.Profile.Enabled && !saved.Profile.LiveWallpaperStopped &&
                 saved.Profile.LiveWallpaperId == saved.PresetId && !_liveWallpapers.IsPlaying(saved.Monitor.Id);
@@ -220,6 +320,8 @@ public sealed partial class MainWindow
         }));
         if (_exitRequested) return;
         UpdateWallpaperModePanels();
+        // Not awaited, because an open prompt must not hold up startup.
+        _ = OfferSavedLiveUpdateAsync();
     }
 
     private async void StopLive_Click(object sender, RoutedEventArgs args)

@@ -298,11 +298,12 @@ internal sealed class WindowsMonitorService : IMonitorService
 
 internal sealed class DesktopWallpaperService : IWallpaperService
 {
-    public async Task SetWallpaperAsync(string monitorId, string imagePath, WallpaperFit fit, CancellationToken token = default, string? backgroundColor = null)
+    public async Task SetWallpaperAsync(string monitorId, string imagePath, WallpaperFit fit, CancellationToken token = default,
+        string? backgroundColor = null, Func<Task>? beforeCommit = null)
     {
-        token.ThrowIfCancellationRequested(); if (!File.Exists(imagePath)) throw new FileNotFoundException("Wallpaper image was not found.", imagePath);
+        token.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(monitorId) || monitorId.StartsWith(@"\\.\DISPLAY", StringComparison.OrdinalIgnoreCase))
-            throw new WallpaperItemException(
+            throw new WallpaperDisplayException(
                 "Windows could not identify this display for wallpaper assignment.",
                 new ArgumentException("The monitor ID is not an active IDesktopWallpaper target.", nameof(monitorId)));
         var desktop = (IDesktopWallpaper)new DesktopWallpaper();
@@ -312,18 +313,25 @@ internal sealed class DesktopWallpaperService : IWallpaperService
             try { desktop.GetMonitorRECT(monitorId, out rect); }
             catch (ArgumentException ex)
             {
-                throw new WallpaperItemException("Windows could not identify this display for wallpaper assignment.", ex);
+                throw new WallpaperDisplayException("Windows could not identify this display for wallpaper assignment.", ex);
             }
             catch (COMException ex) when (ex.HResult == Native.E_INVALIDARG)
             {
-                throw new WallpaperItemException("Windows could not identify this display for wallpaper assignment.", ex);
+                throw new WallpaperDisplayException("Windows could not identify this display for wallpaper assignment.", ex);
             }
             var preparedPath = await WallpaperImageRenderer.PrepareAsync(imagePath, rect.Right - rect.Left, rect.Bottom - rect.Top, fit, backgroundColor, token);
+            // Rendering can outlive the choice that started it. Nothing after this check may await.
+            token.ThrowIfCancellationRequested();
+            if (beforeCommit is not null)
+            {
+                await beforeCommit();
+                token.ThrowIfCancellationRequested();
+            }
             // IDesktopWallpaper positioning is global. Every image is rendered to its monitor's exact
             // dimensions first, so a single neutral Stretch position preserves independent fit choices.
             desktop.SetPosition(DesktopWallpaperPosition.Stretch); desktop.SetWallpaper(monitorId, preparedPath);
         }
-        catch (COMException ex) { throw new WallpaperItemException("Windows could not apply this wallpaper to the display.", ex); }
+        catch (Exception ex) when (ex is COMException or ArgumentException) { throw new WallpaperDisplayException("Windows could not apply this wallpaper to the display.", ex); }
         finally { Marshal.FinalReleaseComObject(desktop); }
     }
     public Task<string?> GetWallpaperAsync(string monitorId, CancellationToken token = default)
@@ -341,52 +349,32 @@ internal static class WallpaperImageRenderer
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pane", "Cache"));
 
     public static Task<string> PrepareAsync(string sourcePath, int width, int height, WallpaperFit fit, string? backgroundColor, CancellationToken token)
-        => Task.Run(() => Prepare(sourcePath, width, height, fit, backgroundColor, token), token);
+        => Task.Run(() => RenderAsync(sourcePath, width, height, fit, backgroundColor, token), token);
 
-    private static string Prepare(string sourcePath, int width, int height, WallpaperFit fit, string? backgroundColor, CancellationToken token)
+    private static async Task<string> RenderAsync(string sourcePath, int width, int height, WallpaperFit fit, string? backgroundColor, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
+        if (!File.Exists(sourcePath)) throw new FileNotFoundException("Wallpaper image was not found.", sourcePath);
         var name = WallpaperRenderCacheKey.Create(sourcePath, File.GetLastWriteTimeUtc(sourcePath).Ticks, width, height, fit, backgroundColor);
         Cache.EnsureCacheDirectory(); var destination = Cache.GetCachePath(name);
-        if (File.Exists(destination)) { Cache.Touch(destination); Cache.PruneIfNeeded(); return destination; }
-        using var source = LoadSourceImage(sourcePath); using var output = new Bitmap(width, height, PixelFormat.Format24bppRgb); using var graphics = Graphics.FromImage(output);
-        var rgb = WallpaperBackgroundColor.Parse(backgroundColor);
-        graphics.Clear(Color.FromArgb(rgb.R, rgb.G, rgb.B)); graphics.CompositingQuality = CompositingQuality.HighQuality; graphics.InterpolationMode = InterpolationMode.HighQualityBicubic; graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
-        var target = GetTarget(source.Width, source.Height, width, height, fit); graphics.DrawImage(source, target); token.ThrowIfCancellationRequested();
+        if (WallpaperRaster.IsCompleteRender(destination, width, height)) { Cache.Touch(destination); Cache.PruneIfNeeded(); return destination; }
         var temporary = Cache.CreateTemporaryPath(destination);
         try
         {
-            output.Save(temporary, ImageFormat.Png); File.Move(temporary, destination, true);
+            await WallpaperRaster.RenderFileAsync(sourcePath, temporary, width, height, fit, backgroundColor, token).ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+            File.Move(temporary, destination, true);
             Cache.NotifyFileWritten(new FileInfo(destination).Length); return destination;
         }
         finally { Cache.TryDeleteTemporaryFile(temporary); }
     }
 
-    private static Image LoadSourceImage(string sourcePath)
-    {
-        try { return Image.FromFile(sourcePath); }
-        catch (ArgumentException ex) { throw new WallpaperItemException("The wallpaper image could not be decoded.", ex); }
-        catch (ExternalException ex) { throw new WallpaperItemException("The wallpaper image could not be decoded.", ex); }
-        // GDI+ reports some corrupt or unsupported images as OutOfMemoryException.
-        catch (OutOfMemoryException ex) { throw new WallpaperItemException("The wallpaper image could not be decoded.", ex); }
-    }
-
-    private static Rectangle GetTarget(int imageWidth, int imageHeight, int monitorWidth, int monitorHeight, WallpaperFit fit)
-    {
-        if (fit == WallpaperFit.Stretch) return new Rectangle(0, 0, monitorWidth, monitorHeight);
-        if (fit == WallpaperFit.Center) return new Rectangle((monitorWidth - imageWidth) / 2, (monitorHeight - imageHeight) / 2, imageWidth, imageHeight);
-        var scale = fit == WallpaperFit.Fit
-            ? Math.Min((double)monitorWidth / imageWidth, (double)monitorHeight / imageHeight)
-            : Math.Max((double)monitorWidth / imageWidth, (double)monitorHeight / imageHeight);
-        var width = Math.Max(1, (int)Math.Round(imageWidth * scale)); var height = Math.Max(1, (int)Math.Round(imageHeight * scale));
-        return new Rectangle((monitorWidth - width) / 2, (monitorHeight - height) / 2, width, height);
-    }
 }
 
-internal sealed class WallpaperTransitionService(IWallpaperService wallpaper) : IWallpaperTransitionService
+internal sealed class WallpaperTransitionService(IWallpaperService wallpaper, Func<Task>? beforeCommit = null) : IWallpaperTransitionService
 {
     public Task ApplyAsync(MonitorInfo monitor, string imagePath, MonitorWallpaperProfile profile, CancellationToken token = default)
-        => wallpaper.SetWallpaperAsync(monitor.Id, imagePath, profile.FitMode, token, profile.BackgroundColor);
+        => wallpaper.SetWallpaperAsync(monitor.Id, imagePath, profile.FitMode, token, profile.BackgroundColor, beforeCommit);
 }
 
 internal static class Native
@@ -538,3 +526,4 @@ internal interface IDesktopWallpaper
     void SetBackgroundColor(uint color); void GetBackgroundColor(out uint color); void SetPosition(DesktopWallpaperPosition position); void GetPosition(out DesktopWallpaperPosition position);
 }
 internal enum DesktopWallpaperPosition { Center, Tile, Stretch, Fit, Fill, Span }
+

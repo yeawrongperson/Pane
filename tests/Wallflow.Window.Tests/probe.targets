@@ -1,0 +1,6 @@
+<Project>
+  <Target Name="UsePaneWindowProbe" BeforeTargets="CoreCompile" Condition="'$(MSBuildProjectName)' == 'Wallflow'">
+    <ItemGroup><Compile Include="$(MSBuildThisFileDirectory)WindowProbe.cs" /></ItemGroup>
+    <PropertyGroup><StartupObject>Wallflow.WindowProbe</StartupObject></PropertyGroup>
+  </Target>
+</Project>

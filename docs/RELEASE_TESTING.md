@@ -29,6 +29,9 @@ The portable release is self-contained, but a successful launch on the developme
 - On a fresh Windows 11 VM, switch directly from Neon Heights 4K to Fluids Bass Plus, Stormbound 4K, and Northern Lights Outpost without pressing Stop. Repeat in reverse and on independent displays. Confirm no `Element not found` or `0x8007139F` error and that a failed replacement can recover the previous wallpaper.
 - Press Stop on Live. Confirm the gallery, selected tile and saved options remain visible, Apply starts the selected wallpaper, and a stopped wallpaper stays stopped after restarting Pane or switching away from and back to its Setup.
 - Simulate an unavailable primary Visual C++ download endpoint. Confirm setup tries Microsoft's alternate endpoint, retains signature verification, and records HTTP/network/TLS details when both downloads fail. Missing runtimes and unsuccessful upgrades must still block setup.
+- On a PC without WebView2, or with a version below the minimum, open portable Pane directly and apply a live wallpaper. Confirm **Install now** or **Update now** downloads Microsoft's runtime and the wallpaper starts by itself. Repeat offline and confirm a clear message. Photos and slideshows must work without a prompt.
+- On the same kind of PC, update an older portable Pane that has a saved live wallpaper. Confirm the new version offers the WebView2 update once when its window is open, then brings the saved wallpaper back.
+- With an old WebView2 and a live wallpaper already playing, apply a second live wallpaper and choose Update now. Confirm both displays keep a live wallpaper afterwards without restarting Pane.
 - Open **Pane → Diagnostics** and check that it reports WebView2 startup, Explorer layer setup, and renderer readiness. Verify that **Copy report** and **Save report** capture the same recent activity.
 - Configure and run independent slideshows on multiple monitors.
 - Verify slideshow interval, shuffle, loop, and fit behavior.
@@ -38,7 +41,11 @@ The portable release is self-contained, but a successful launch on the developme
 - Exit from the notification icon, reopen Pane, and confirm configured slideshows resume.
 - Reboot Windows and manually launch Pane; startup launch is not currently implemented.
 - Test a missing static wallpaper file.
-- Test a missing or empty slideshow folder.
+- Test a missing or empty slideshow folder. The slideshow says that it is waiting and starts within about a minute of the folder returning, without another Apply.
+- Put one damaged photo among good ones and confirm the slideshow skips it. Apply the damaged photo by itself and confirm Pane refuses it with a clear message and keeps the current wallpaper.
+- Apply a large photo and switch Setups at once. The new Setup's wallpaper must be the one that stays.
+- Turn a display off and on, or restart Windows Explorer, while a slideshow runs. It must continue at its next interval.
+- Apply JPEG, PNG, BMP and WebP images, including a rotated phone photo and a transparent image, with every fit mode. The preview must match the desktop.
 - Disconnect/reconnect a monitor and use Refresh Displays.
 - Confirm settings are stored under `%LocalAppData%\Pane`, not beside `Pane.exe`.
 

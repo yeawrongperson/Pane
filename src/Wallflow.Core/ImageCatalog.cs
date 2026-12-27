@@ -51,14 +51,15 @@ public sealed class ImageCatalogScanner
             return Failed("The slideshow folder is not available.", new DirectoryNotFoundException("No slideshow folder was selected."));
 
         await _scanSlots.WaitAsync(token).ConfigureAwait(false);
-        try
+        var scan = Task.Run(() =>
         {
-            return await Task.Run(() => Scan(folder, token), token).ConfigureAwait(false);
-        }
-        finally
-        {
-            _scanSlots.Release();
-        }
+            try { return Scan(folder, token); }
+            finally { _scanSlots.Release(); }
+        }, CancellationToken.None);
+        // Windows can block on an unreachable drive. The caller stops waiting at once when it is
+        // cancelled, while the blocked scan keeps its slot until Windows returns.
+        try { return await scan.WaitAsync(token).ConfigureAwait(false); }
+        catch (TaskCanceledException) { throw new OperationCanceledException(token); }
     }
 
     private ImageCatalogScanResult Scan(string folder, CancellationToken token)

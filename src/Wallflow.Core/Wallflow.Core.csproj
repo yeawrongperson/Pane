@@ -2,4 +2,6 @@
   <PropertyGroup>
     <Platforms>AnyCPU;x64</Platforms>
   </PropertyGroup>
+  <ItemGroup><PackageReference Include="SkiaSharp" Version="4.159.0" /></ItemGroup>
 </Project>
+
